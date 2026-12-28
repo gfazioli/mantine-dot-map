@@ -65,6 +65,22 @@ describe('grid', () => {
     expect(isCountry('AQ')).toBe(false);
   });
 
+  it('gives all of Western Sahara its own code, up to the border', () => {
+    const grid = getGrid({ west: -18, south: 20, east: 0, north: 36 }, 'equirectangular', 36);
+    const cell = (lat: number, lng: number) =>
+      grid.project(lat, lng).map((value) => Math.floor(value));
+    [
+      [27.1, -13.1],
+      [23.8, -15.6],
+      [26.7, -11.6],
+    ].forEach(([lat, lng]) => {
+      expect(grid.cells('EH')).toContainEqual(cell(lat, lng));
+      expect(grid.cells('MA')).not.toContainEqual(cell(lat, lng));
+    });
+    expect(grid.cells('MA')).toContainEqual(cell(31.6, -8));
+    expect(grid.cells('MA')).toContainEqual(cell(28.4, -10.5));
+  });
+
   it('is true to scale in the middle of a continent', () => {
     const { cols, rows } = getGrid('europe', 'equirectangular', 140);
     expect(cols / rows).toBeCloseTo(1.15, 1);
@@ -123,6 +139,76 @@ describe('arc', () => {
       expect(arc.control[1]).toBeLessThanOrEqual((arc.start[1] + arc.end[1]) / 2 + 0.01);
       expect(Math.min(...arcPoints(arc).map(([, y]) => y))).toBeGreaterThan(0);
     });
+  });
+
+  it('reaches every place on screen, from any other, in any view', () => {
+    const cities = [
+      [40.71, -74.01],
+      [34.05, -118.24],
+      [37.77, -122.42],
+      [-23.55, -46.63],
+      [-34.6, -58.38],
+      [51.51, -0.13],
+      [45.46, 9.19],
+      [30.04, 31.24],
+      [-33.92, 18.42],
+      [55.76, 37.62],
+      [25.2, 55.27],
+      [19.08, 72.88],
+      [1.35, 103.82],
+      [39.9, 116.4],
+      [35.68, 139.69],
+      [-33.87, 151.21],
+      [-36.85, 174.76],
+      [21.31, -157.86],
+      [64.73, 177.51],
+      [-18.14, 178.44],
+      [-13.83, -171.76],
+      [61.22, -149.9],
+      [64.15, -21.94],
+    ].map(([lat, lng]) => ({ lat, lng }));
+    const boxes = [
+      { west: -170, south: -55, east: 180, north: 80 },
+      { west: -160, south: -55, east: 160, north: 80 },
+      { west: 120, south: -50, east: -100, north: 60 },
+    ];
+    const missed: string[] = [];
+    let onScreen = 0;
+    [...(Object.keys(VIEWS) as DotMapViewName[]), ...boxes].forEach((view) => {
+      const grid = getGrid(view, 'equirectangular', 96);
+      const placed = (place: { lat: number; lng: number }) => grid.project(place.lat, place.lng);
+      cities.forEach((from) =>
+        cities.forEach((to) => {
+          const arc = getArc(grid, from, to, 0.3);
+          expect(arc.shifts.length).toBeLessThanOrEqual(2);
+          [
+            [arc.start, placed(from)],
+            [arc.end, placed(to)],
+          ].forEach(([tip, [x, y]]) => {
+            if (x < 0 || y < 0 || x > grid.cols || y > grid.rows) {
+              return;
+            }
+            onScreen += 1;
+            if (!arc.shifts.some((shift) => Math.abs(tip[0] + shift - x) < 0.01)) {
+              missed.push(JSON.stringify([view, from, to]));
+            }
+          });
+        })
+      );
+    });
+    expect(onScreen).toBeGreaterThan(4000);
+    expect(missed).toEqual([]);
+  });
+
+  it('draws nothing when no part of it is in view', () => {
+    const europe = getGrid('europe', 'equirectangular', 96);
+    const sydney = { lat: -33.87, lng: 151.21 };
+    expect(getArc(europe, sydney, { lat: -36.85, lng: 174.76 }, 0.3).shifts).toEqual([]);
+  });
+
+  it('comes back on the other side when only its curve goes over the edge', () => {
+    const arc = getArc(world, { lat: 64.73, lng: 177.51 }, { lat: -13.83, lng: -171.76 }, 0.3);
+    expect(arc.shifts).toHaveLength(2);
   });
 
   it('survives an arc from a place to itself', () => {

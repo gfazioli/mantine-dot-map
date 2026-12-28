@@ -82,7 +82,7 @@ function Demo() {
 
 ## Map data
 
-The land comes from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Countries answer to their ISO 3166-1 alpha-2 code: Crimea belongs to Ukraine, and Kosovo, which has no code there, answers to `XK`. The [documentation](https://gfazioli.github.io/mantine-dot-map/) has the whole list of choices.
+The land comes from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Countries answer to their ISO 3166-1 alpha-2 code: Crimea belongs to Ukraine, Western Sahara is `EH`, and Kosovo, which has no code there, answers to `XK`. The [documentation](https://gfazioli.github.io/mantine-dot-map/) has the whole list of choices.
 
 ## Sponsor
 
