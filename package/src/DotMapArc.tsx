@@ -90,10 +90,14 @@ export const DotMapArc = factory<DotMapArcFactory>((_props) => {
   );
 
   useIsomorphicEffect(
-    () => engine.setArc(id, arcPoints(arc), Boolean(animated)),
+    () => engine.setArc(id, arcPoints(arc), Boolean(animated) && arc.shifts.length > 0),
     [engine, id, arc, animated]
   );
   useIsomorphicEffect(() => () => engine.remove(id), [engine, id]);
+
+  if (!arc.shifts.length) {
+    return null;
+  }
 
   // The same speed whatever the density: lengths as on a map of 144 dots.
   const length = (arc.length * 144) / grid.cols;

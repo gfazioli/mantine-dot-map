@@ -35,7 +35,12 @@ export const DotMapStylesApi: StylesApiData<DotMapFactory> = {
 
   modifiers: [
     { modifier: 'data-shape', selector: 'root', value: 'Value of `dotShape`' },
-    { modifier: 'data-started', selector: 'stage', condition: 'The map was seen and may move' },
+    { modifier: 'data-started', selector: 'stage', condition: 'The motion has started' },
+    {
+      modifier: 'data-still',
+      selector: 'stage',
+      condition: 'The controller paused the map before anything moved',
+    },
     {
       modifier: 'data-paused',
       selector: 'stage',

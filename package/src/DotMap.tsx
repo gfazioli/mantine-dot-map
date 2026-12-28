@@ -297,6 +297,7 @@ export const DotMap = factory<DotMapFactory>((_props) => {
 });
 
 DotMap.classes = classes;
+DotMap.varsResolver = varsResolver;
 DotMap.displayName = 'DotMap';
 DotMap.Region = DotMapRegion;
 DotMap.Arc = DotMapArc;

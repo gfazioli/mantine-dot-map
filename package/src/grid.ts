@@ -32,8 +32,6 @@ export interface Grid {
   rows: number;
   /** Cells of a whole turn of the earth */
   turn: number;
-  /** The map goes all the way round, so what leaves it on one side comes back on the other */
-  round: boolean;
   /** Where a place falls, in cells. It may be outside the map */
   project: (lat: number, lng: number) => Cell;
   /** The dots of a country: none when it is out of view */
@@ -242,7 +240,6 @@ function createGrid(
     cols,
     rows,
     turn,
-    round: span >= 360,
     project,
     cells: (code) => cells.get(code) ?? [],
     middle: (code) => {

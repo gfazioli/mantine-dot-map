@@ -33,12 +33,17 @@ export interface Item {
   label?: HTMLElement | null;
 }
 
-interface Active {
-  /** The item under the pointer or with the focus */
-  hovered: string | null;
-  /** What the controller lights: the code of a region or the label of a marker */
-  highlighted: string | null;
+/** The item under the pointer, or the one with the focus */
+interface Held {
+  id: string;
+  /** Where the pointer came in, in cells */
+  from?: Cell;
+  /** Escape has closed its tooltip */
+  closed?: boolean;
 }
+
+const saysNothing = (body: React.ReactNode) =>
+  body === undefined || body === null || body === '' || typeof body === 'boolean';
 
 /**
  * What a map does after it is rendered: it measures, places the labels, plays and pauses, and knows
@@ -46,10 +51,14 @@ interface Active {
  * here renders the map again.
  */
 export class DotMapEngine {
-  active: Active = { hovered: null, highlighted: null };
   /** The one item that Tab reaches */
   tabStop: string | null = null;
   tip: Tip | null = null;
+
+  private pointed: Held | null = null;
+  private focus: Held | null = null;
+  /** What the controller lights: the code of a region or the label of a marker */
+  private highlighted: string | null = null;
 
   private listeners = new Set<() => void>();
   private items = new Map<string, Item>();
@@ -95,12 +104,8 @@ export class DotMapEngine {
     ) {
       this.schedule();
     }
-    if (
-      this.tip?.id === id &&
-      (this.tip.title !== item.tip?.title || this.tip.body !== item.tip?.body)
-    ) {
-      this.tip = item.tip && { ...this.tip, ...item.tip };
-      this.notify();
+    if (before?.tip?.title !== item.tip?.title || before?.tip?.body !== item.tip?.body) {
+      this.updateTip();
     }
   }
 
@@ -114,6 +119,7 @@ export class DotMapEngine {
     this.items.delete(id);
     this.arcs.delete(id);
     this.leave(id);
+    this.blurred(id);
     this.schedule();
   }
 
@@ -139,6 +145,7 @@ export class DotMapEngine {
       this.scheduled = false;
       this.updateTabStop();
       this.layout();
+      this.updateTip();
       this.gate();
     }
   }
@@ -149,6 +156,9 @@ export class DotMapEngine {
       .map(([id]) => id)
       .join();
     if (this.grid !== grid || this.order !== order) {
+      if (this.grid !== grid && this.pointed) {
+        this.pointed.from = undefined; // a place on the map as it was
+      }
       this.grid = grid;
       this.order = order;
       this.scheduled = true;
@@ -255,10 +265,12 @@ export class DotMapEngine {
     if (!stage) {
       return;
     }
-    if (this.seen) {
+    const runs = this.seen && !this.paused;
+    if (runs) {
       stage.dataset.started = 'true';
     }
-    const runs = this.seen && !this.paused;
+    // Paused before it ever played: the arcs are there, complete.
+    stage.toggleAttribute('data-still', this.paused && !stage.dataset.started);
     stage.toggleAttribute('data-paused', !runs);
     // The layer of what moves is kept only while something does.
     const moves = [...this.items.values(), ...this.arcs.values()].some(({ moving }) => moving);
@@ -285,41 +297,75 @@ export class DotMapEngine {
 
   /* ---- the item that is lit ---- */
 
+  /** The pointer comes first: with it away, what has the focus is lit again. */
+  private get held() {
+    return this.pointed ?? this.focus;
+  }
+
   highlight = (key: string | null) => {
-    this.active = { ...this.active, highlighted: key };
+    this.highlighted = key;
     this.notify();
   };
 
   /** `name` is the code of a region, in capitals, or the label of a marker. */
   isActive(id: string, kind: Item['kind'], name: string) {
-    const { hovered, highlighted } = this.active;
-    return (
-      hovered === id || (kind === 'region' ? highlighted?.toUpperCase() : highlighted) === name
-    );
+    const key = kind === 'region' ? this.highlighted?.toUpperCase() : this.highlighted;
+    return this.held?.id === id || key === name;
   }
 
-  /** The pointer, or the focus, comes on an item. */
-  enter(id: string, pointer?: { clientX: number; clientY: number }) {
-    this.active = { ...this.active, hovered: id };
-    const item = this.items.get(id);
-    const point = item?.tip && this.point(item, pointer);
-    // A label on the map already says the name.
-    const said = item?.label?.dataset.side && !item.tip?.body;
-    this.tip = item?.tip && point && !said ? { id, ...point, ...item.tip } : null;
+  enter(id: string, pointer: { clientX: number; clientY: number }) {
+    this.pointed = { id, from: this.cellAt(pointer) };
+    this.updateTip();
     this.notify();
   }
 
   leave(id: string) {
-    if (this.active.hovered === id) {
-      this.active = { ...this.active, hovered: null };
-      this.tip = null;
+    if (this.pointed?.id === id) {
+      this.pointed = null;
+      this.updateTip();
+      this.notify();
+    }
+  }
+
+  /** The focus comes on an item. `visible` when it is the keyboard's, and lights it. */
+  focused(id: string, visible: boolean) {
+    this.touched = true;
+    this.setTabStop(id);
+    if (visible) {
+      this.focus = { id };
+      this.updateTip();
+      this.notify();
+    }
+  }
+
+  blurred(id: string) {
+    if (this.focus?.id === id) {
+      this.focus = null;
+      this.updateTip();
       this.notify();
     }
   }
 
   closeTip() {
-    if (this.tip) {
-      this.tip = null;
+    [this.pointed, this.focus].forEach((held) => held && (held.closed = true));
+    this.updateTip();
+  }
+
+  private updateTip() {
+    const { held, tip } = this;
+    const item = held && !held.closed ? this.items.get(held.id) : undefined;
+    const point = item?.tip && this.point(item, held!.from);
+    // A label on the map already says the name.
+    const said = item?.label?.dataset.side && saysNothing(item.tip?.body);
+    const next = item?.tip && point && !said ? { id: held!.id, ...point, ...item.tip } : null;
+    if (
+      tip?.id !== next?.id ||
+      tip?.x !== next?.x ||
+      tip?.y !== next?.y ||
+      tip?.title !== next?.title ||
+      tip?.body !== next?.body
+    ) {
+      this.tip = next;
       this.notify();
     }
   }
@@ -341,33 +387,37 @@ export class DotMapEngine {
     };
   }
 
+  private cellAt({ clientX, clientY }: { clientX: number; clientY: number }): Cell | undefined {
+    const box = this.stage?.getBoundingClientRect();
+    if (!box?.width || !this.grid) {
+      return undefined;
+    }
+    const cell = box.width / this.grid.cols;
+    return [(clientX - box.left) / cell, (clientY - box.top) / cell];
+  }
+
   /** Where the tooltip of an item points, in percent of the map. */
-  private point(item: Item, pointer?: { clientX: number; clientY: number }) {
+  private point(item: Item, from?: Cell) {
     const { stage, grid } = this;
     if (!stage || !grid) {
       return null;
     }
-    const box = stage.getBoundingClientRect();
     if (item.at) {
-      const top = item.dot?.getBoundingClientRect().top;
-      return {
-        x: (item.at[0] / grid.cols) * 100,
-        y: box.height && top !== undefined ? ((top - box.top) / box.height) * 100 : 0,
-      };
+      const height = stage.clientHeight;
+      const reach = height && item.dot ? item.dot.offsetHeight / 2 / height : 0;
+      return { x: (item.at[0] / grid.cols) * 100, y: (item.at[1] / grid.rows - reach) * 100 };
     }
 
     const cells = grid.cells(item.code!);
-    let score: (cell: Cell) => number;
-    if (pointer && box.width) {
-      // The dot of the country the pointer came in by.
-      const x = ((pointer.clientX - box.left) / box.width) * grid.cols - 0.5;
-      const y = ((pointer.clientY - box.top) / box.width) * grid.cols - 0.5;
-      score = (cell) => Math.hypot(cell[0] - x, cell[1] - y);
-    } else {
-      // The highest dot over the middle of the country.
-      const x = grid.middle(item.code!)![0] - 0.5;
-      score = (cell) => Math.round(Math.abs(cell[0] - x)) * grid.rows + cell[1];
+    if (!cells.length) {
+      return null; // the view has changed, and the region is about to leave
     }
+    // The dot of the country the pointer came in by, or the highest one over its middle.
+    const middle = grid.middle(item.code!)![0] - 0.5;
+    const score = (cell: Cell) =>
+      from
+        ? Math.hypot(cell[0] + 0.5 - from[0], cell[1] + 0.5 - from[1])
+        : Math.round(Math.abs(cell[0] - middle)) * grid.rows + cell[1];
     const [x, y] = cells.reduce((best, cell) => (score(cell) < score(best) ? cell : best));
     return { x: ((x + 0.5) / grid.cols) * 100, y: (y / grid.rows) * 100 };
   }
@@ -389,11 +439,6 @@ export class DotMapEngine {
       this.touched = false;
       this.setTabStop(this.ordered((item) => item.reachable)[0]?.[0] ?? null);
     }
-  }
-
-  focused(id: string) {
-    this.touched = true;
-    this.setTabStop(id);
   }
 
   /** Moves the focus from an item: -1 and 1 to the ones beside it, round the ends. */

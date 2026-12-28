@@ -7,6 +7,7 @@ const code = `
 import { DotMap } from '@gfazioli/mantine-dot-map';
 import { Led } from '@gfazioli/mantine-led';
 import { Avatar } from '@mantine/core';
+import '@gfazioli/mantine-led/styles.css';
 
 const people = [
   { label: 'Mara Ellison', lat: 40.71, lng: -74.01, color: 'grape' },

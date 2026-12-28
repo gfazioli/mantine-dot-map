@@ -35,7 +35,7 @@ export interface DotMapRegionProps
   /** Name of the region, the country's own by default, in the `locale` of the map */
   label?: string;
 
-  /** What the tooltip says under the name, the formatted `value` by default. `false` for no tooltip */
+  /** What the tooltip says under the name, the formatted `value` by default. `false` for no tooltip. A screen reader says a text or a number: with JSX, pass `aria-label` too */
   tooltip?: React.ReactNode;
 }
 
