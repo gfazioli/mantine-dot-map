@@ -36,7 +36,7 @@ It requires **Mantine 9.x** and **React 19**.
 - 🌍 **Values by country**: `DotMap.Region` takes an ISO code and a value, which sets the color and the size of the dots, with a legend
 - ✈️ **Routes**: `DotMap.Arc` draws itself, then a light travels along it and a ring opens where it lands. It crosses the date line when that is the shorter way
 - 📍 **Places**: `DotMap.Marker` with a label, a pulse, a click or a component of your own in place of the dot
-- 🔎 **Every country is there**: one too small for a dot of its own takes the nearest
+- 🔎 **Every country is there**: one that no dot falls on takes the nearest
 - 🏷️ **Labels that never overlap**: each finds a free side, or leaves its name to the tooltip
 - 🗺️ **The world, a continent or a box of your own**, in two projections and at any density
 - 🎨 **Theme colors**, in both color schemes, that read on the page
