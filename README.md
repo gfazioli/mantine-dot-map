@@ -20,7 +20,7 @@
 This component is created on top of the [Mantine](https://mantine.dev/) library.
 It requires **Mantine 9.x** and **React 19**.
 
-[Mantine Dot Map](https://gfazioli.github.io/mantine-dot-map/) draws the world in dots and puts your data on it: routes between cities, values by country, places. The map comes with the package, about 12 KB compressed, so there are no tiles to load and no API key.
+[Mantine Dot Map](https://gfazioli.github.io/mantine-dot-map/) draws the world in dots and puts your data on it: routes between cities, values by country, places. The land, about 12 KB compressed, is part of the package, so there are no tiles to load and no API key.
 
 > [!note]
 >
