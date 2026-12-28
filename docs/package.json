@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@gfazioli/mantine-led": "workspace:*",
+    "@gfazioli/mantine-dot-map": "workspace:*",
+    "@gfazioli/mantine-led": "^4.0.26",
     "@mantine/code-highlight": "9.9.2",
     "@mantine/core": "9.9.2",
     "@mantine/hooks": "9.9.2",
