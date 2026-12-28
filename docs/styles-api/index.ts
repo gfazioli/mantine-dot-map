@@ -1,5 +1,5 @@
-import { LedStylesApi } from './Led.styles-api';
+import { DotMapStylesApi } from './DotMap.styles-api';
 
 export const STYLES_API_DATA = {
-  Led: LedStylesApi,
+  DotMap: DotMapStylesApi,
 };

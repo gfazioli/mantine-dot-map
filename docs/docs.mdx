@@ -1,83 +1,141 @@
 import { InstallScript } from './components/InstallScript/InstallScript';
 import * as demos from './demos';
 
+<Demo data={demos.hero} />
+
 ## Installation
 
-<InstallScript packages="@gfazioli/mantine-led" />
+<InstallScript packages="@gfazioli/mantine-dot-map" />
 
 After installation import package styles at the root of your application:
 
 ```tsx
-import '@gfazioli/mantine-led/styles.css';
+import '@gfazioli/mantine-dot-map/styles.css';
 ```
 
-You can import styles within a layer `@layer mantine-led` by importing `@gfazioli/mantine-led/styles.layer.css` file.
+You can import styles within a layer `@layer mantine-dot-map` by importing `@gfazioli/mantine-dot-map/styles.layer.css` file.
 
 ```tsx
-import '@gfazioli/mantine-led/styles.layer.css';
+import '@gfazioli/mantine-dot-map/styles.layer.css';
 ```
 
 ## Usage
 
-Explore all available props and see the component in action:
+`DotMap` draws the world in dots, and what you put in it is your data:
+
+- `DotMap.Region` colors a country, by its two-letter ISO code.
+- `DotMap.Marker` marks a place, by its latitude and longitude.
+- `DotMap.Arc` joins two places.
+
+There are no tiles to load and no API key: the map comes with the package, about 12 KB compressed, and it is drawn as SVG on the server too.
+
+Change the props to see what each of them does:
 
 <Demo data={demos.configurator} />
+
+`density` is the number of dots from one side to the other. A dot reads well with about 3.5px of room, so use around 84 dots on a phone card and 144 from 500px up.
 
 {/* Once the component's Mantine Extensions Tutorial is public on YouTube, it goes here, after
 Usage: import { Tutorial } from './components/Tutorial/Tutorial', then a "## Video tutorial"
 heading and <Tutorial n id title summary version seconds published />, its values copied from the
 hub's components/tutorials/tutorials.ts. The README gets a "## Video tutorial" section too. */}
 
-## Controlled
+## Values by country
 
-The Led component is fully controlled through the `value` prop. Here's an example of controlling the LED state:
+`domain` holds the two ends of the scale, and each `value` takes its place between them. It sets the color and the size of the dots, so the map reads without the color too. When a few countries are far above the others, bend the scale: here it is `Math.sqrt`.
 
-<Demo data={demos.controlled} />
+`valueFormatter` writes the numbers of the tooltip and of the legend. The names of the countries come from the browser's own list, in the language of `locale`.
 
-## Colors
+Point at a country or at a row of the table: each lights the other.
 
-The Led component supports all Mantine theme colors. Use the `color` prop to set the LED color:
+<Demo data={demos.regions} />
 
-<Demo data={demos.colors} />
+A `Region` with no `value` takes the full color. Use `color` for groups:
 
-## Animations
+<Demo data={demos.groups} />
 
-Add visual feedback with built-in animations. The component supports multiple animation types:
+## Small countries
 
-- **pulse**: Smooth pulsing effect (default)
-- **flash**: Quick flashing
-- **breathe**: Slow breathing effect
-- **blink**: Regular blinking
-- **glow**: Glowing effect with increased intensity
+With 144 dots a dot is 2.5 degrees wide, and no dot falls on Austria, the Netherlands, Israel or Cuba. A country like these takes the nearest dot, so every country of your data is on the map:
 
-<Demo data={demos.animations} />
+<Demo data={demos.smallCountries} />
 
-## Labels
+At this scale a dot says which country it is, not where exactly it lies. To show a position, use a `Marker`.
 
-Add descriptive labels to your LED indicators with full customization support:
+## Countries and borders
+
+The land comes from [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain. Countries answer to their ISO 3166-1 alpha-2 code:
+
+- Crimea belongs to Ukraine, as in ISO 3166.
+- Kosovo has no code in ISO 3166 and answers to `XK`, the one in common use.
+- French Guiana, Guadeloupe, Martinique, Réunion, Mayotte, Svalbard and the Caribbean Netherlands answer to their own code: `GF`, `GP`, `MQ`, `RE`, `YT`, `SJ` and `BQ`.
+- Northern Cyprus and Somaliland have no code. They are drawn as land and belong to no region.
+- Antarctica is not drawn.
+
+## Places
+
+A `Marker` needs a `label`, the name a screen reader says. `withLabel` shows it on the map, `tooltip` adds a line to the tooltip and `pulse` opens two rings around it. With `onClick` the marker is a button:
+
+<Demo data={demos.markers} />
+
+Labels never cover each other or another marker. Each one tries eight sides, and the markers that come first choose first. Where no side is free the label is hidden, and the name is in the tooltip:
 
 <Demo data={demos.labels} />
 
-The `label` prop accepts any React node, allowing you to use custom components like badges, icons, or formatted text. Use `labelPosition` to control whether the label appears on the left or right side of the LED.
+`children` takes the place of the dot. Here are an `Avatar` and a [Mantine LED](https://gfazioli.github.io/mantine-led/):
+
+<Demo data={demos.customMarker} />
+
+## Routes
+
+An `Arc` goes from one place to another by the shorter way round the earth. When that crosses the date line, it leaves the map on one side and comes back on the other:
+
+<Demo data={demos.dateLine} />
+
+An arc grows stronger from its start to its end, so its direction reads when it is still too. With `animated` it draws itself, then a light travels along it and a ring opens where it lands. `delay` sends several one after the other, and `curvature` bends them more or less.
+
+## Continents
+
+`view` takes the name of a continent, or a box of your own:
+
+```tsx
+<DotMap view={{ west: 6, south: 36, east: 19, north: 47.5 }} density={26} />
+```
+
+A dot is never finer than half a degree, so a small box has fewer dots than you ask for.
+
+<Demo data={demos.views} />
+
+## Controller
+
+`useDotMap` returns a controller with `play`, `pause`, `replay` and `highlight`, for buttons that live outside the map. `highlight` takes the `code` of a region or the `label` of a marker:
+
+<Demo data={demos.controller} />
+
+An animation that runs for more than five seconds needs a way to stop it ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)): give a map with animated arcs or pulses a button that calls `pause`, as the first demo does.
+
+## Responsive
+
+`dotSize`, `markerSize` and `arcWidth` take an object with a value for each breakpoint. They become media queries: nothing renders again when the window changes.
+
+<Demo data={demos.responsive} />
+
+The map fills the width of its container and keeps its proportions.
+
+## Motion
+
+Arcs and pulses are CSS animations, and nothing runs in JavaScript while they play. They stop when the map leaves the screen. With `prefers-reduced-motion` nothing moves: the arcs are complete, and a still ring marks each landing and each pulse.
+
+## Keyboard and screen readers
+
+- The map is one tab stop. The arrows go through the regions, then the markers, in the order you wrote them. Home and End go to the first and the last.
+- The focus opens the tooltip, and Escape closes it.
+- Regions and markers have a full name, such as "Italy, 11,400 visitors". With `onClick` they are buttons.
+- An arc is skipped, unless it has a `label`.
+- A country with one dot is a small target on a small map. When a press on it matters, put a list beside the map, as above.
 
 ## Styles API
 
-`Led` supports [Styles API](https://mantine.dev/styles/styles-api/), you can add styles to any inner element of the component with `classNames` prop. Follow [Styles API](https://mantine.dev/styles/styles-api/) documentation to learn more.
-
-You can customize the appearance of the `Led` component using the Styles API. This allows you to modify styles for various parts of the component, such as the root, led, and label.
+`DotMap` supports [Styles API](https://mantine.dev/styles/styles-api/), you can add styles to any inner element of the component with `classNames` prop. Follow [Styles API](https://mantine.dev/styles/styles-api/) documentation to learn more.
 
 <Demo data={demos.stylesApi} />
-
-## Use Cases
-
-### System Status Panel
-
-Monitor multiple system components with organized LED indicators:
-
-<Demo data={demos.statusPanel} />
-
-### DEFCON Alert System
-
-A fun example showing how to build a DEFCON (Defense Readiness Condition) alert system with animated LEDs:
-
-<Demo data={demos.defcon} />
