@@ -20,6 +20,8 @@ export interface Item {
   element: Element;
   /** Tab and the arrows reach it */
   reachable: boolean;
+  /** Something on it moves */
+  moving: boolean;
   /** `null` when it opens no tooltip */
   tip: TipContent | null;
   /** The country of a region */
@@ -51,14 +53,15 @@ export class DotMapEngine {
 
   private listeners = new Set<() => void>();
   private items = new Map<string, Item>();
-  private arcs = new Map<string, Cell[]>();
-  private moving = new Set<string>();
+  private arcs = new Map<string, { points: Cell[]; moving: boolean }>();
+  /** The items as they were in the page at the last render of the map */
+  private order = '';
   private stage: HTMLElement | null = null;
   private grid: Grid | null = null;
   private seen = false;
   private paused = false;
   private scheduled = false;
-  private reduced: MediaQueryList | null = null;
+  private resize: ResizeObserver | null = null;
   private stopTouch: (() => void) | null = null;
 
   subscribe = (listener: () => void) => {
@@ -74,36 +77,53 @@ export class DotMapEngine {
 
   /* ---- what is on the map ---- */
 
-  setItem(id: string, item: Item, moving: boolean) {
+  /** After each render of an item. One that is only lit, or says something else, moves nothing on the map. */
+  setItem(id: string, item: Item) {
+    const before = this.items.get(id);
     this.items.set(id, item);
-    this.setMoving(id, moving);
-    if (this.tip?.id === id) {
+    if (before?.dot !== item.dot || before?.label !== item.label) {
+      this.unwatch(before);
+      this.watch(item);
+    }
+    if (
+      before?.element !== item.element ||
+      before.reachable !== item.reachable ||
+      before.moving !== item.moving ||
+      before.label !== item.label ||
+      before.at?.[0] !== item.at?.[0] ||
+      before.at?.[1] !== item.at?.[1]
+    ) {
+      this.schedule();
+    }
+    if (
+      this.tip?.id === id &&
+      (this.tip.title !== item.tip?.title || this.tip.body !== item.tip?.body)
+    ) {
       this.tip = item.tip && { ...this.tip, ...item.tip };
       this.notify();
     }
   }
 
   setArc(id: string, points: Cell[], moving: boolean) {
-    this.arcs.set(id, points);
-    this.setMoving(id, moving);
-  }
-
-  private setMoving(id: string, moving: boolean) {
-    if (moving) {
-      this.moving.add(id);
-    } else {
-      this.moving.delete(id);
-    }
+    this.arcs.set(id, { points, moving });
     this.schedule();
   }
 
   remove(id: string) {
+    this.unwatch(this.items.get(id));
     this.items.delete(id);
     this.arcs.delete(id);
-    if (this.active.hovered === id) {
-      this.leave(id);
-    }
-    this.setMoving(id, false);
+    this.leave(id);
+    this.schedule();
+  }
+
+  /** The size of a label changes with its text, its font and the page: the places follow. */
+  private watch(item: Item) {
+    [item.dot, item.label].forEach((node) => node && this.resize?.observe(node));
+  }
+
+  private unwatch(item?: Item) {
+    [item?.dot, item?.label].forEach((node) => node && this.resize?.unobserve(node));
   }
 
   /** Many items change at once: one update after them all, before the browser paints. */
@@ -114,7 +134,7 @@ export class DotMapEngine {
     }
   }
 
-  flush() {
+  private flush() {
     if (this.scheduled && this.stage) {
       this.scheduled = false;
       this.updateTabStop();
@@ -123,10 +143,23 @@ export class DotMapEngine {
     }
   }
 
+  /** After each render of the map, when its items may have changed places. */
+  sync(grid: Grid) {
+    const order = this.ordered(() => true)
+      .map(([id]) => id)
+      .join();
+    if (this.grid !== grid || this.order !== order) {
+      this.grid = grid;
+      this.order = order;
+      this.scheduled = true;
+    }
+    this.flush();
+  }
+
   /** The items in the order of the page, regions before markers as the drawing has them. */
-  private ordered(kind?: Item['kind']) {
+  private ordered(keep: (item: Item) => boolean) {
     return [...this.items.entries()]
-      .filter(([, item]) => (kind ? item.kind === kind : item.reachable))
+      .filter(([, item]) => keep(item))
       .sort(([, a], [, b]) => {
         if (a.kind !== b.kind) {
           return a.kind === 'region' ? -1 : 1;
@@ -144,6 +177,8 @@ export class DotMapEngine {
 
     const resize = new ResizeObserver(() => this.layout());
     resize.observe(stage);
+    this.resize = resize;
+    this.items.forEach((item) => this.watch(item));
 
     let sight: IntersectionObserver | undefined;
     if (typeof IntersectionObserver === 'undefined') {
@@ -159,27 +194,13 @@ export class DotMapEngine {
       sight.observe(stage);
     }
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    this.reduced = reduced;
-    reduced.addEventListener('change', this.gate);
-
-    // A label is measured again with the font it is drawn in.
-    document.fonts?.ready.then(() => this.layout());
-
     return () => {
       resize.disconnect();
       sight?.disconnect();
-      reduced.removeEventListener('change', this.gate);
       this.stopTouch?.();
+      this.resize = null;
       this.stage = null;
     };
-  }
-
-  setGrid(grid: Grid) {
-    if (this.grid !== grid) {
-      this.grid = grid;
-      this.scheduled = true;
-    }
   }
 
   private layout() {
@@ -192,29 +213,33 @@ export class DotMapEngine {
     stage.style.setProperty('--dot-map-px', `${(1 / pixel).toFixed(4)}px`);
 
     // Read everything first and write after: one layout of the page, whatever the markers.
-    const markers = this.ordered('marker').map(([, { at, dot, label, element }]) => ({
-      element: element as HTMLElement,
-      label,
-      x: at![0] * pixel,
-      y: at![1] * pixel,
-      reach: Math.max(dot?.offsetWidth ?? 0, dot?.offsetHeight ?? 0) / 2,
-      width: label?.offsetWidth ?? 0,
-      height: label?.offsetHeight ?? 0,
-    }));
+    const markers = this.ordered((item) => item.kind === 'marker').map(
+      ([, { at, dot, label, element }]) => ({
+        element: element as HTMLElement,
+        label,
+        x: at![0] * pixel,
+        y: at![1] * pixel,
+        reach: Math.max(dot?.offsetWidth ?? 0, dot?.offsetHeight ?? 0) / 2,
+        width: label?.offsetWidth ?? 0,
+        height: label?.offsetHeight ?? 0,
+      })
+    );
     const arcs = markers.some((marker) => marker.width)
-      ? [...this.arcs.values()].flat().map(([x, y]): Cell => [x * pixel, y * pixel])
+      ? [...this.arcs.values()].flatMap(({ points }) =>
+          points.map(([x, y]): Cell => [x * pixel, y * pixel])
+        )
       : [];
-    const sides = placeLabels(markers, width, stage.clientHeight, arcs);
+    const places = placeLabels(markers, width, stage.clientHeight, arcs);
 
     markers.forEach(({ element, label, reach }, index) => {
-      const side = sides[index];
       element.style.setProperty('--dot-map-reach', `${reach}px`);
-      if (label) {
-        if (side) {
-          label.dataset.side = side;
-        } else {
-          delete label.dataset.side;
-        }
+      const place = places[index];
+      if (label && place) {
+        label.dataset.side = place.side;
+        label.style.setProperty('--label-x', `${place.x}px`);
+        label.style.setProperty('--label-y', `${place.y}px`);
+      } else if (label) {
+        delete label.dataset.side;
       }
     });
   }
@@ -230,14 +255,14 @@ export class DotMapEngine {
     if (!stage) {
       return;
     }
-    const still = Boolean(this.reduced?.matches);
-    if (this.seen && !still) {
+    if (this.seen) {
       stage.dataset.started = 'true';
     }
     const runs = this.seen && !this.paused;
     stage.toggleAttribute('data-paused', !runs);
     // The layer of what moves is kept only while something does.
-    stage.toggleAttribute('data-playing', runs && !still && this.moving.size > 0);
+    const moves = [...this.items.values(), ...this.arcs.values()].some(({ moving }) => moving);
+    stage.toggleAttribute('data-playing', runs && moves);
   };
 
   play = () => {
@@ -265,8 +290,12 @@ export class DotMapEngine {
     this.notify();
   };
 
-  isActive(id: string, key: string) {
-    return this.active.hovered === id || this.active.highlighted === key;
+  /** `name` is the code of a region, in capitals, or the label of a marker. */
+  isActive(id: string, kind: Item['kind'], name: string) {
+    const { hovered, highlighted } = this.active;
+    return (
+      hovered === id || (kind === 'region' ? highlighted?.toUpperCase() : highlighted) === name
+    );
   }
 
   /** The pointer, or the focus, comes on an item. */
@@ -358,7 +387,7 @@ export class DotMapEngine {
     const current = this.tabStop === null ? undefined : this.items.get(this.tabStop);
     if (!this.touched || !current?.reachable) {
       this.touched = false;
-      this.setTabStop(this.ordered()[0]?.[0] ?? null);
+      this.setTabStop(this.ordered((item) => item.reachable)[0]?.[0] ?? null);
     }
   }
 
@@ -369,7 +398,7 @@ export class DotMapEngine {
 
   /** Moves the focus from an item: -1 and 1 to the ones beside it, round the ends. */
   move(id: string, to: -1 | 1 | 'first' | 'last') {
-    const items = this.ordered();
+    const items = this.ordered((item) => item.reachable);
     const from = items.findIndex(([other]) => other === id);
     const index =
       to === 'first'

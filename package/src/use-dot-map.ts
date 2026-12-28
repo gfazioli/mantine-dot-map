@@ -22,13 +22,13 @@ declare class DotMapController {
 
 export type { DotMapController };
 
-export type DotMapActions = Pick<DotMapController, 'play' | 'pause' | 'replay' | 'highlight'>;
+type DotMapPlayer = Pick<DotMapController, 'playing' | 'play' | 'pause' | 'replay' | 'highlight'>;
 
 /** The controller the map connects to: with no map on screen its methods do nothing. */
 export class DotMapRemote {
-  private map: (DotMapActions & { readonly playing: boolean }) | null = null;
+  private map: DotMapPlayer | null = null;
 
-  connect(map: DotMapActions & { readonly playing: boolean }) {
+  connect(map: DotMapPlayer) {
     this.map = map;
     return () => {
       if (this.map === map) {

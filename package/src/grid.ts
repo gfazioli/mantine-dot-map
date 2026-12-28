@@ -181,7 +181,7 @@ function claim(
 }
 
 /** `h.01` and not `h0`: WebKit draws a zero-length line with square caps as a star. */
-function dotsPath(cells: readonly Cell[], shape: DotMapDotShape) {
+export function dotsPath(cells: readonly Cell[], shape: DotMapDotShape) {
   const dot = shape === 'diamond' ? 'l.01.01' : 'h.01';
   const at = (value: number) => Number((value + 0.5).toFixed(2));
   return cells.map(([x, y]) => `M${at(x)} ${at(y)}${dot}`).join('');

@@ -21,9 +21,16 @@ export interface LabelTarget {
   height: number;
 }
 
+/** Where a label goes: the side, and its upper left corner from the middle of the marker, in pixels */
+export interface LabelPlace {
+  side: LabelSide;
+  x: number;
+  y: number;
+}
+
 type Box = [left: number, top: number, right: number, bottom: number];
 
-/** Space between a marker and its label, as in the style sheet */
+/** Space between a marker and its label */
 const GAP = 4;
 const DIAGONAL = 0.7;
 
@@ -42,8 +49,18 @@ const SIDES: [side: LabelSide, across: number, down: number][] = [
 const touch = (a: Box, b: Box) =>
   a[0] < b[2] + 2 && a[2] > b[0] - 2 && a[1] < b[3] + 1 && a[3] > b[1] - 1;
 
+function countInside(points: Cell[], [left, top, right, bottom]: Box) {
+  let count = 0;
+  for (const [x, y] of points) {
+    if (x > left - 2 && x < right + 2 && y > top - 1 && y < bottom + 1) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 /**
- * A side for each label, or `null` when none is free. The order of the markers is the priority. Of the
+ * A place for each label, or `null` when none is free. The order of the markers is the priority. Of the
  * free sides, the one that covers the least of the arcs wins, and the first among equals.
  */
 export function placeLabels(
@@ -51,7 +68,7 @@ export function placeLabels(
   width: number,
   height: number,
   arcs: Cell[]
-): (LabelSide | null)[] {
+): (LabelPlace | null)[] {
   const dots = markers.map(({ x, y, reach }): Box => [x - reach, y - reach, x + reach, y + reach]);
   const placed: Box[] = [];
 
@@ -59,7 +76,8 @@ export function placeLabels(
     if (!marker.width) {
       return null;
     }
-    let best: { side: LabelSide; box: Box; crossed: number } | null = null;
+    let best: { side: LabelSide; box: Box } | null = null;
+    let fewest = Infinity;
     for (const [side, across, down] of SIDES) {
       const away = (marker.reach + GAP) * (across && down ? DIAGONAL : 1);
       const left = marker.x + across * away + ((across - 1) / 2) * marker.width;
@@ -73,14 +91,19 @@ export function placeLabels(
       ) {
         continue;
       }
-      const crossed = arcs.filter(([x, y]) => touch([x, y, x, y], box)).length;
-      if (!best || crossed < best.crossed) {
-        best = { side, box, crossed };
+      const crossed = countInside(arcs, box);
+      if (crossed < fewest) {
+        fewest = crossed;
+        best = { side, box };
+      }
+      if (!crossed) {
+        break;
       }
     }
-    if (best) {
-      placed.push(best.box);
+    if (!best) {
+      return null;
     }
-    return best?.side ?? null;
+    placed.push(best.box);
+    return { side: best.side, x: best.box[0] - marker.x, y: best.box[1] - marker.y };
   });
 }

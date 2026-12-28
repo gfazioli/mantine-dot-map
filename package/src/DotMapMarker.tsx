@@ -83,15 +83,10 @@ function Marker({
   styles,
   vars: _vars,
   mod,
-  onPointerEnter,
-  onPointerLeave,
-  onFocus,
-  onBlur,
-  onKeyDown,
-  onClick,
   ref,
   ...others
 }: Omit<DotMapMarkerProps, 'lat' | 'lng'> & { at: Cell; ref?: React.Ref<HTMLDivElement> }) {
+  const isButton = Boolean(others.onClick);
   const theme = useMantineTheme();
   const { getStyles, grid, withTooltip } = useDotMapContext();
   const dotRef = useRef<HTMLSpanElement>(null);
@@ -104,12 +99,12 @@ function Marker({
   } = useItem({
     kind: 'marker',
     at,
-    highlightKey: label,
+    name: label,
     moving: Boolean(pulse),
     tip: withTooltip && tooltip !== false ? { title: label, body: tooltip } : null,
     dot: dotRef,
     label: labelRef,
-    handlers: { onPointerEnter, onPointerLeave, onFocus, onBlur, onKeyDown, onClick },
+    handlers: others,
   });
 
   const part = { classNames, styles };
@@ -117,8 +112,8 @@ function Marker({
 
   return (
     <Box
-      component={(onClick ? 'button' : 'div') as 'div'}
-      {...(onClick ? { type: 'button' } : { role: 'img' })}
+      component={(isButton ? 'button' : 'div') as 'div'}
+      {...(isButton ? { type: 'button' } : { role: 'img' })}
       aria-label={said ? `${label}, ${tooltip}` : label}
       {...getStyles('marker', { className, style, ...part })}
       __vars={{
