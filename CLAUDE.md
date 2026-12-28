@@ -58,7 +58,7 @@ The `next.config.mjs` dynamically sets `basePath` from the repository field in `
 
 ## Traps
 
-- The server and every browser must draw the same dots, or the page does not hydrate: many countries are exactly as far from two dots, so `claim` breaks the tie by index. The first comparator answered 1 both ways for such a pair, and Node and Firefox sorted it differently: 190 of 448 grids (San Marino took another dot). Node's tests cannot see it: compare the grids in a real Firefox. `settle` also rounds `Math.cos`, `log` and `hypot`, whose last digits differ between engines; no grid has needed it so far.
+- The server and every browser must draw the same dots: React keeps the server's attribute, never patches it, and warns in development only. So many countries are exactly as far from two dots, so `claim` breaks the tie by index. The first comparator answered 1 both ways for such a pair, and Node and Firefox sorted it differently: 190 of 448 grids (San Marino took another dot). Node's tests cannot see it: compare the grids in a real Firefox. `settle` also rounds `Math.cos`, `log` and `hypot`, whose last digits differ between engines; no grid has needed it so far.
 - The names of the countries differ too (Safari says "China mainland"): the region has `suppressHydrationWarning`.
 - A dot is a line with no length and its cap: the size is `stroke-width`. Write `h.01`, never `h0`, which WebKit draws as a star.
 - Firefox drops a `calc()` with no unit in `stroke-width` and `r`, and paints a width of 1: `--dot-map-px` carries `px`.
