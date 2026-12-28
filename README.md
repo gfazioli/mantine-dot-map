@@ -47,6 +47,12 @@ It requires **Mantine 9.x** and **React 19**.
 - 💤 **Nothing at rest**: the motion is CSS, and it stops when the map leaves the screen
 - 🧩 **Styles API** and **TypeScript** support, like every Mantine component
 
+## Video tutorial
+
+[![Add a dotted world map to your page | Mantine Extensions Tutorial 33](https://i.ytimg.com/vi/fiFuft4PUhE/maxresdefault.jpg)](https://www.youtube.com/watch?v=fiFuft4PUhE)
+
+**Add a dotted world map to your page** (2:07): install Dot Map, put it above a table of orders, color a country by its value, read its name under the pointer, bring in Malta, a country that no dot falls on, join two cities with an arc that draws itself, then make one region for each row of your data and light a country from its row with useDotMap. More in the [Mantine Extensions Tutorials](https://www.youtube.com/playlist?list=PLdYqZHmBU1Bk) playlist.
+
 ## Installation
 
 ```sh

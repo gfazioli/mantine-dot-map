@@ -1,4 +1,5 @@
 import { InstallScript } from './components/InstallScript/InstallScript';
+import { Tutorial } from './components/Tutorial/Tutorial';
 import * as demos from './demos';
 
 <Demo data={demos.hero} />
@@ -39,6 +40,18 @@ Change the props to see what each of them does:
 Usage: import { Tutorial } from './components/Tutorial/Tutorial', then a "## Video tutorial"
 heading and <Tutorial n id title summary version seconds published />, its values copied from the
 hub's components/tutorials/tutorials.ts. The README gets a "## Video tutorial" section too. */}
+
+## Video tutorial
+
+<Tutorial
+  n={33}
+  id="fiFuft4PUhE"
+  title="Add a dotted world map to your page"
+  summary="Install Dot Map, put it above a table of orders, color a country by its value, read its name under the pointer, bring in Malta, a country that no dot falls on, join two cities with an arc that draws itself, then make one region for each row of your data and light a country from its row with useDotMap."
+  version="1.0.0"
+  seconds={126.7}
+  published="2026-12-28"
+/>
 
 ## Values by country
 
