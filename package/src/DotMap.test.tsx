@@ -43,7 +43,7 @@ const leave = (element: Element) => fireEvent.pointerLeave(element, { pointerTyp
 const key = (name: string, init = {}) =>
   fireEvent.keyDown(document.activeElement!, { key: name, ...init });
 
-function Full(props: Partial<DotMapProps>) {
+function Full({ children, ...props }: Partial<DotMapProps>) {
   return (
     <DotMap domain={[0, 100]} {...props}>
       <DotMap.Marker {...milan} label="Milan" tooltip="Headquarters" withLabel pulse />
@@ -51,6 +51,7 @@ function Full(props: Partial<DotMapProps>) {
       <DotMap.Region code="br" value={1200} />
       <DotMap.Arc from={milan} to={tokyo} animated />
       <DotMap.Marker {...tokyo} label="Tokyo" />
+      {children}
     </DotMap>
   );
 }
@@ -326,6 +327,8 @@ describe('controller', () => {
     render(<Controlled />);
     act(() => map.highlight('IT'));
     expect(get('Italy, 50')).toHaveAttribute('data-active');
+    act(() => map.highlight('it'));
+    expect(get('Italy, 50')).toHaveAttribute('data-active');
     act(() => map.highlight('Tokyo'));
     expect(get('Italy, 50')).not.toHaveAttribute('data-active');
     expect(get('Tokyo')).toHaveAttribute('data-active');
@@ -358,6 +361,29 @@ describe('motion', () => {
     expect(part('stage')).toHaveAttribute('data-playing');
     update(<DotMap />);
     expect(part('stage')).not.toHaveAttribute('data-playing');
+  });
+});
+
+describe('layout', () => {
+  it('measures nothing when an item is only lit', () => {
+    const width = jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(10);
+    const stage = jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
+    const { update } = render(<Full />);
+    expect(width).toHaveBeenCalled();
+    width.mockClear();
+    hover(get('Italy, 50'));
+    leave(get('Italy, 50'));
+    act(() => get('Tokyo').focus());
+    update(<Full />);
+    expect(width).not.toHaveBeenCalled();
+    update(
+      <Full>
+        <DotMap.Marker {...tokyo} label="Another" withLabel />
+      </Full>
+    );
+    expect(width).toHaveBeenCalled();
+    width.mockRestore();
+    stage.mockRestore();
   });
 });
 

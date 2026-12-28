@@ -139,22 +139,30 @@ describe('labels', () => {
     height: 16,
   });
 
+  const sides = (...args: Parameters<typeof placeLabels>) =>
+    placeLabels(...args).map((place) => place?.side ?? null);
+
   it('prefers the right, and turns where the map ends', () => {
-    expect(placeLabels([marker(50, 50)], 200, 100, [])).toEqual(['right']);
-    expect(placeLabels([marker(190, 50)], 200, 100, [])).toEqual(['left']);
+    expect(sides([marker(50, 50)], 200, 100, [])).toEqual(['right']);
+    expect(sides([marker(190, 50)], 200, 100, [])).toEqual(['left']);
   });
 
   it('leaves the first choice to the first marker, and hides a label with no room', () => {
-    expect(placeLabels([marker(50, 50), marker(62, 50)], 200, 100, [])[1]).toBe('right');
-    expect(placeLabels([marker(20, 10), marker(20, 10)], 40, 20, [])).toEqual([null, null]);
+    expect(sides([marker(50, 50), marker(62, 50)], 200, 100, [])[1]).toBe('right');
+    expect(sides([marker(20, 10), marker(20, 10)], 40, 20, [])).toEqual([null, null]);
   });
 
   it('keeps off the arcs when it can', () => {
     const line = Array.from({ length: 40 }, (_, i): [number, number] => [50 + i, 50]);
-    expect(placeLabels([marker(50, 50)], 200, 100, line)).toEqual(['left']);
+    expect(sides([marker(50, 50)], 200, 100, line)).toEqual(['left']);
+  });
+
+  it('gives the corner it has tried', () => {
+    expect(placeLabels([marker(50, 50)], 200, 100, [])).toEqual([{ side: 'right', x: 9, y: -8 }]);
+    expect(placeLabels([marker(190, 50)], 200, 100, [])).toEqual([{ side: 'left', x: -49, y: -8 }]);
   });
 
   it('gives no side to a marker with no label', () => {
-    expect(placeLabels([marker(50, 50, 0)], 200, 100, [])).toEqual([null]);
+    expect(sides([marker(50, 50, 0)], 200, 100, [])).toEqual([null]);
   });
 });

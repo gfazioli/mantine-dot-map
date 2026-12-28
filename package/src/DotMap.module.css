@@ -41,8 +41,10 @@
 }
 
 /* All that moves shares one layer: the land under it is never painted again. */
-.stage[data-playing] .items {
-  will-change: transform;
+@media (prefers-reduced-motion: no-preference) {
+  .stage[data-playing] .items {
+    will-change: transform;
+  }
 }
 
 .land,
@@ -66,16 +68,16 @@
   stroke-linecap: round;
 }
 
-[data-shape='square'] {
+.root[data-shape='square'] {
   --dot-shape-scale: 0.88;
 }
 
-[data-shape='diamond'] {
+.root[data-shape='diamond'] {
   --dot-shape-scale: 0.84;
 }
 
-[data-shape='square'] :is(.land, .regionDots),
-[data-shape='diamond'] :is(.land, .regionDots) {
+.root[data-shape='square'] :is(.land, .regionDots),
+.root[data-shape='diamond'] :is(.land, .regionDots) {
   stroke-linecap: square;
 }
 
@@ -103,58 +105,49 @@
 }
 
 /* The target and, when it is lit, the plate behind the dots: one full cell for each, so the gaps count. */
-.region [data-part='plate'] {
+.region {
   --plate: 1px;
+}
 
+/* A tiny country has a wider target, under its neighbours and never as far as their dots. */
+.region[data-few] {
+  --plate: clamp(1px, calc(24 * var(--dot-map-px)), 1.9px);
+
+  z-index: 0;
+}
+
+.region[data-few]:is([data-active], :focus-visible) {
+  --plate: clamp(1.3px, calc(12 * var(--dot-map-px)), 1.9px);
+}
+
+.region:is([data-active], :focus-visible) {
+  z-index: 2;
+}
+
+.region [data-part='plate'] {
   pointer-events: stroke;
   stroke: transparent;
   stroke-width: var(--plate);
   stroke-linecap: square;
 }
 
-/* A tiny country has a wider target, under its neighbours and never as far as their dots. */
-.region[data-few] {
-  z-index: 0;
-}
-
-.region[data-few] [data-part='plate'] {
-  --plate: clamp(1px, calc(24 * var(--dot-map-px)), 1.9px);
-}
-
-.region[data-active],
-.region:focus-visible {
-  z-index: 2;
+.region:is([data-active], :focus-visible) [data-part='plate'] {
+  stroke: color-mix(in oklab, var(--dot-map-strong) 22%, var(--mantine-color-body));
 }
 
 .region[data-active] .regionDots {
   stroke: var(--dot-map-strong);
 }
 
-.region[data-active] [data-part='plate'] {
-  stroke: color-mix(in oklab, var(--dot-map-strong) 22%, var(--mantine-color-body));
-}
-
-.region[data-active][data-few] [data-part='plate'] {
-  --plate: clamp(1.3px, calc(12 * var(--dot-map-px)), 1.9px);
-}
-
 .region [data-part='outline'] {
   display: none;
   stroke: var(--mantine-color-text);
-  stroke-width: calc(1px + 4 * var(--dot-map-px));
+  stroke-width: calc(var(--plate) + 4 * var(--dot-map-px));
   stroke-linecap: square;
-}
-
-.region[data-few] [data-part='outline'] {
-  stroke-width: calc(clamp(1.3px, calc(12 * var(--dot-map-px)), 1.9px) + 4 * var(--dot-map-px));
 }
 
 .region:focus-visible [data-part='outline'] {
   display: inline;
-}
-
-.region:focus-visible [data-part='plate'] {
-  stroke: color-mix(in oklab, var(--dot-map-strong) 22%, var(--mantine-color-body));
 }
 
 .region[role='button'] [data-part='plate'] {
@@ -166,11 +159,6 @@
 .arc {
   z-index: 3;
   clip-path: inset(0);
-}
-
-.arc > g > * {
-  transform-box: fill-box;
-  transform-origin: center;
 }
 
 .arcLine {
@@ -194,6 +182,8 @@
 }
 
 .arcLanding {
+  transform-box: fill-box;
+  transform-origin: center;
   opacity: 0;
   r: calc(15 * var(--dot-map-px));
   stroke: var(--dot-map-strong);
@@ -430,11 +420,11 @@ button.marker {
   }
 }
 
+/* labels.ts finds the place, and the engine writes it. */
 .label {
-  --away: calc(50% + var(--dot-map-reach) + 4px);
-  --diagonal: calc(50% + (var(--dot-map-reach) + 4px) * 0.7);
-
   position: absolute;
+  top: 50%;
+  left: 50%;
   padding: 1px 6px;
   border-radius: var(--mantine-radius-sm);
   background: color-mix(in srgb, var(--mantine-color-body) 88%, transparent);
@@ -444,55 +434,12 @@ button.marker {
   line-height: 1.35;
   white-space: nowrap;
   opacity: 0;
+  translate: var(--label-x, 0) var(--label-y, 0);
   transition: opacity 120ms ease;
 }
 
 .label[data-side] {
   opacity: 1;
-}
-
-.label[data-side='right'] {
-  top: 50%;
-  left: var(--away);
-  translate: 0 -50%;
-}
-
-.label[data-side='left'] {
-  top: 50%;
-  right: var(--away);
-  translate: 0 -50%;
-}
-
-.label[data-side='top'] {
-  bottom: var(--away);
-  left: 50%;
-  translate: -50% 0;
-}
-
-.label[data-side='bottom'] {
-  top: var(--away);
-  left: 50%;
-  translate: -50% 0;
-}
-
-.label[data-side='top-right'] {
-  bottom: var(--diagonal);
-  left: var(--diagonal);
-}
-
-.label[data-side='bottom-right'] {
-  top: var(--diagonal);
-  left: var(--diagonal);
-}
-
-.label[data-side='top-left'] {
-  right: var(--diagonal);
-  bottom: var(--diagonal);
-}
-
-.label[data-side='bottom-left'] {
-  top: var(--diagonal);
-  right: var(--diagonal);
 }
 
 /* A hidden label takes no pointer from what is under it. */
@@ -514,7 +461,7 @@ button.marker {
 
 .legendScale {
   flex: none;
-  width: 108px;
+  width: auto;
   height: 12px;
   fill: none;
 
@@ -525,7 +472,8 @@ button.marker {
 
 /* ---- paused, and still ---- */
 
-.stage[data-paused] * {
+/* The map's own parts: a marker may hold something of the page's that moves. */
+.stage[data-paused] :is(.arcLine, .arcTraveler, .arcLanding, .pulse) {
   animation-play-state: paused !important;
 }
 
@@ -567,10 +515,8 @@ button.marker {
 /* Nobody places the labels: they all go to the right. */
 @media (scripting: none) {
   .label {
-    top: 50%;
-    left: var(--away);
     opacity: 1;
-    translate: 0 -50%;
+    translate: calc(var(--dot-map-reach) + 4px) -50%;
   }
 }
 

@@ -16,7 +16,7 @@ export const DotMapStylesApi: StylesApiData<DotMapFactory> = {
     markerDot: 'The dot of a marker, or what `children` puts in its place',
     pulse: 'The two rings of a marker with `pulse`',
     label:
-      'Label of a marker. Its place is set by the map, so change neither its position nor its translate',
+      'Label of a marker. Its place is set by the map, so change neither its `position` nor its `translate`',
     tooltip: 'The tooltip of the regions and the markers',
     legend: 'The scale of the values under the map',
     legendScale: 'The dots of the legend',
@@ -34,9 +34,8 @@ export const DotMapStylesApi: StylesApiData<DotMapFactory> = {
   },
 
   modifiers: [
-    { modifier: 'data-shape', selector: ['stage', 'legendScale'], value: 'Value of `dotShape`' },
+    { modifier: 'data-shape', selector: 'root', value: 'Value of `dotShape`' },
     { modifier: 'data-started', selector: 'stage', condition: 'The map was seen and may move' },
-    { modifier: 'data-playing', selector: 'stage', condition: 'Something on the map moves' },
     {
       modifier: 'data-paused',
       selector: 'stage',

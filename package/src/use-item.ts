@@ -10,8 +10,7 @@ type Handlers = Pick<
 
 interface UseItemInput extends Omit<Item, 'element' | 'reachable' | 'dot' | 'label'> {
   /** What `highlight` calls it by */
-  highlightKey: string;
-  moving: boolean;
+  name: string;
   handlers: Handlers;
   dot?: React.RefObject<HTMLElement | null>;
   label?: React.RefObject<HTMLElement | null>;
@@ -36,17 +35,7 @@ function isFocusVisible(element: Element) {
 }
 
 /** What a region and a marker share: the pointer, the focus, the one tab stop and the tooltip. */
-export function useItem({
-  kind,
-  tip,
-  code,
-  at,
-  highlightKey,
-  moving,
-  handlers,
-  dot,
-  label,
-}: UseItemInput) {
+export function useItem({ kind, tip, code, at, name, moving, handlers, dot, label }: UseItemInput) {
   const { engine } = useDotMapContext();
   const id = useId();
   const element = useRef<Element>(null);
@@ -55,7 +44,7 @@ export function useItem({
 
   const active = useSyncExternalStore(
     engine.subscribe,
-    () => engine.isActive(id, highlightKey),
+    () => engine.isActive(id, kind, name),
     () => false
   );
   const tabStop = useSyncExternalStore(
@@ -65,20 +54,17 @@ export function useItem({
   );
 
   useIsomorphicEffect(() => {
-    engine.setItem(
-      id,
-      {
-        kind,
-        element: element.current!,
-        reachable,
-        tip,
-        code,
-        at,
-        dot: dot?.current,
-        label: label?.current,
-      },
-      moving
-    );
+    engine.setItem(id, {
+      kind,
+      element: element.current!,
+      reachable,
+      moving,
+      tip,
+      code,
+      at,
+      dot: dot?.current,
+      label: label?.current,
+    });
   });
   useIsomorphicEffect(() => () => engine.remove(id), [engine, id]);
 

@@ -25,6 +25,7 @@ import { DotMapTooltip } from './DotMapTooltip';
 import { DotMapEngine } from './engine';
 import {
   clamp,
+  dotsPath,
   getGrid,
   type DotMapDotShape,
   type DotMapProjection,
@@ -219,10 +220,7 @@ export const DotMap = factory<DotMapFactory>((_props) => {
     bend(low === high ? Number(value >= high) : clamp((value - low) / (high - low), 0, 1));
 
   useIsomorphicEffect(() => engine.attach(stage.current!), [engine]);
-  useIsomorphicEffect(() => {
-    engine.setGrid(grid);
-    engine.flush();
-  });
+  useIsomorphicEffect(() => engine.sync(grid));
 
   const remote = controller as unknown as DotMapRemote | undefined; // its type allows no other
   useIsomorphicEffect(() => remote?.connect(engine), [remote, engine]);
@@ -255,7 +253,7 @@ export const DotMap = factory<DotMapFactory>((_props) => {
         role={empty && !withLegend ? 'img' : 'group'}
         aria-label={ariaLabel}
         {...getStyles('root', { className: responsiveClassName })}
-        mod={mod}
+        mod={[{ shape: dotShape }, mod]}
         {...others}
       >
         <div
@@ -267,7 +265,6 @@ export const DotMap = factory<DotMapFactory>((_props) => {
             } as React.CSSProperties,
           })}
           ref={stage}
-          data-shape={dotShape}
         >
           <svg {...getStyles('land')} viewBox={box} aria-hidden>
             <path d={grid.path(dotShape)} />
@@ -278,12 +275,7 @@ export const DotMap = factory<DotMapFactory>((_props) => {
         {withLegend && (
           <div {...getStyles('legend')}>
             <span>{formatValue(low)}</span>
-            <svg
-              {...getStyles('legendScale')}
-              viewBox={`0 0 ${LEGEND_DOTS} 1`}
-              data-shape={dotShape}
-              aria-hidden
-            >
+            <svg {...getStyles('legendScale')} viewBox={`0 0 ${LEGEND_DOTS} 1`} aria-hidden>
               {Array.from({ length: LEGEND_DOTS }, (_, i) => (
                 <path
                   key={i}
@@ -292,7 +284,7 @@ export const DotMap = factory<DotMapFactory>((_props) => {
                       '--region-scale': Number(bend(i / (LEGEND_DOTS - 1)).toFixed(3)),
                     } as React.CSSProperties,
                   })}
-                  d={`M${i + 0.5} .5${dotShape === 'diamond' ? 'l.01.01' : 'h.01'}`}
+                  d={dotsPath([[i, 0]], dotShape)}
                 />
               ))}
             </svg>

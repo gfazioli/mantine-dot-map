@@ -78,15 +78,10 @@ function Region({
   styles,
   vars: _vars,
   mod,
-  onPointerEnter,
-  onPointerLeave,
-  onFocus,
-  onBlur,
-  onKeyDown,
-  onClick,
   ref,
   ...others
 }: DotMapRegionProps & { ref?: React.Ref<SVGSVGElement> }) {
+  const isButton = Boolean(others.onClick);
   const theme = useMantineTheme();
   const { getStyles, grid, dotShape, withTooltip, toScale, formatValue, nameOf } =
     useDotMapContext();
@@ -103,10 +98,10 @@ function Region({
   } = useItem({
     kind: 'region',
     code,
-    highlightKey: code,
+    name: code,
     moving: false,
     tip: withTooltip && tooltip !== false ? { title: name, body: said } : null,
-    handlers: { onPointerEnter, onPointerLeave, onFocus, onBlur, onKeyDown, onClick },
+    handlers: others,
   });
 
   const path = grid.path(dotShape, code);
@@ -116,7 +111,7 @@ function Region({
     <Box
       component="svg"
       viewBox={`0 0 ${grid.cols} ${grid.rows}`}
-      role={onClick ? 'button' : 'img'}
+      role={isButton ? 'button' : 'img'}
       // The names come from the system, and two may differ: Safari says "China mainland", Node "China".
       suppressHydrationWarning
       aria-label={spoken === undefined ? name : `${name}, ${spoken}`}
@@ -131,7 +126,7 @@ function Region({
       onKeyDown={(event: React.KeyboardEvent<SVGSVGElement>) => {
         itemProps.onKeyDown(event);
         // An SVG has no button: Enter and Space press it here.
-        if (onClick && !event.defaultPrevented && (event.key === 'Enter' || event.key === ' ')) {
+        if (isButton && !event.defaultPrevented && (event.key === 'Enter' || event.key === ' ')) {
           event.preventDefault();
           event.currentTarget.dispatchEvent(
             new MouseEvent('click', { bubbles: true, cancelable: true })
