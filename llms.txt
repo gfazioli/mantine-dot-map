@@ -86,7 +86,7 @@ import '@gfazioli/mantine-dot-map/styles.layer.css';
 - `DotMap.Marker` marks a place, by its latitude and longitude.
 - `DotMap.Arc` joins two places.
 
-There are no tiles to load and no API key: the map comes with the package, about 12 KB compressed, and it is drawn as SVG on the server too.
+There are no tiles to load and no API key: the land, about 12 KB compressed, is part of the package, and it is drawn as SVG on the server too.
 
 Change the props to see what each of them does:
 
