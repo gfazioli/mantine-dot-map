@@ -1,0 +1,609 @@
+/* Every map is drawn in cells: one dot is one unit of its viewBox. --dot-map-px is one pixel in cells,
+   so a width in pixels is a number of them. Keep the unit in it: Firefox drops a calc() with no unit
+   in stroke-width and in r, and paints a width of 1. */
+
+.root {
+  /* The light values need no scheme: with no script the page has none. */
+  --dot-map-color: var(--mantine-primary-color-filled, var(--mantine-primary-color-6));
+  --dot-map-land: var(--mantine-color-gray-4);
+
+  position: relative;
+  width: 100%;
+
+  @mixin dark {
+    --dot-map-land: var(--mantine-color-dark-4);
+  }
+}
+
+/* What is drawn on the land: the filled color alone is too pale on the page for yellow or lime. */
+.root,
+.region[data-color],
+.arc[data-color],
+.marker[data-color] {
+  --dot-map-strong: color-mix(in oklab, var(--dot-map-color), black 20%);
+
+  @mixin dark {
+    --dot-map-strong: color-mix(in oklab, var(--dot-map-color), white 40%);
+  }
+}
+
+.stage {
+  position: relative;
+  aspect-ratio: var(--dot-map-ratio);
+  /* The world is not mirrored in a right-to-left page. */
+  direction: ltr;
+  isolation: isolate;
+}
+
+.items {
+  position: absolute;
+  inset: 0;
+}
+
+/* All that moves shares one layer: the land under it is never painted again. */
+.stage[data-playing] .items {
+  will-change: transform;
+}
+
+.land,
+.region,
+.arc {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+}
+
+/* ---- the dots: lines with no length, and their caps ---- */
+
+.land,
+.regionDots {
+  --dot-width: calc(1px * var(--dot-map-dot-size) * var(--dot-shape-scale, 1));
+
+  stroke-linecap: round;
+}
+
+[data-shape='square'] {
+  --dot-shape-scale: 0.88;
+}
+
+[data-shape='diamond'] {
+  --dot-shape-scale: 0.84;
+}
+
+[data-shape='square'] :is(.land, .regionDots),
+[data-shape='diamond'] :is(.land, .regionDots) {
+  stroke-linecap: square;
+}
+
+.land {
+  stroke: var(--dot-map-land);
+  stroke-width: var(--dot-width);
+}
+
+/* ---- region ---- */
+
+.region {
+  z-index: 1;
+  overflow: visible;
+  outline: 0;
+}
+
+.regionDots {
+  stroke: color-mix(
+    in oklab,
+    var(--dot-map-land),
+    var(--dot-map-strong) calc(30% + 70% * var(--region-scale))
+  );
+  stroke-width: calc(var(--dot-width) * (1.06 + 0.3 * var(--region-scale)));
+  transition: stroke 150ms ease;
+}
+
+/* The target and, when it is lit, the plate behind the dots: one full cell for each, so the gaps count. */
+.region [data-part='plate'] {
+  --plate: 1px;
+
+  pointer-events: stroke;
+  stroke: transparent;
+  stroke-width: var(--plate);
+  stroke-linecap: square;
+}
+
+/* A tiny country has a wider target, under its neighbours and never as far as their dots. */
+.region[data-few] {
+  z-index: 0;
+}
+
+.region[data-few] [data-part='plate'] {
+  --plate: clamp(1px, calc(24 * var(--dot-map-px)), 1.9px);
+}
+
+.region[data-active],
+.region:focus-visible {
+  z-index: 2;
+}
+
+.region[data-active] .regionDots {
+  stroke: var(--dot-map-strong);
+}
+
+.region[data-active] [data-part='plate'] {
+  stroke: color-mix(in oklab, var(--dot-map-strong) 22%, var(--mantine-color-body));
+}
+
+.region[data-active][data-few] [data-part='plate'] {
+  --plate: clamp(1.3px, calc(12 * var(--dot-map-px)), 1.9px);
+}
+
+.region [data-part='outline'] {
+  display: none;
+  stroke: var(--mantine-color-text);
+  stroke-width: calc(1px + 4 * var(--dot-map-px));
+  stroke-linecap: square;
+}
+
+.region[data-few] [data-part='outline'] {
+  stroke-width: calc(clamp(1.3px, calc(12 * var(--dot-map-px)), 1.9px) + 4 * var(--dot-map-px));
+}
+
+.region:focus-visible [data-part='outline'] {
+  display: inline;
+}
+
+.region:focus-visible [data-part='plate'] {
+  stroke: color-mix(in oklab, var(--dot-map-strong) 22%, var(--mantine-color-body));
+}
+
+.region[role='button'] [data-part='plate'] {
+  cursor: pointer;
+}
+
+/* ---- arc ---- */
+
+.arc {
+  z-index: 3;
+  clip-path: inset(0);
+}
+
+.arc > g > * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.arcLine {
+  stroke-width: calc(var(--dot-map-arc-width) * var(--dot-map-px));
+  stroke-linecap: butt;
+  stroke-dasharray: 1 2;
+}
+
+.arcTraveler {
+  opacity: 0;
+  stroke: var(--dot-map-strong);
+  stroke-width: calc(6 * var(--dot-map-px));
+  stroke-linecap: round;
+  stroke-dasharray: 0.001 2;
+}
+
+.arcTraveler[data-part='tail'] {
+  stroke-width: calc((var(--dot-map-arc-width) + 0.75) * var(--dot-map-px));
+  stroke-linecap: butt;
+  stroke-dasharray: 0.1 2;
+}
+
+.arcLanding {
+  opacity: 0;
+  r: calc(15 * var(--dot-map-px));
+  stroke: var(--dot-map-strong);
+  stroke-width: calc(1.5 * var(--dot-map-px));
+}
+
+.stage:not([data-started]) .arc[data-animated] .arcLine {
+  stroke-dashoffset: 1;
+}
+
+.stage[data-started] .arc[data-animated] {
+  --loop-start: calc(var(--arc-delay) + var(--arc-draw) + 900ms);
+
+  & .arcLine {
+    animation: dot-map-draw var(--arc-draw) cubic-bezier(0.45, 0, 0.2, 1) var(--arc-delay) backwards;
+  }
+
+  & .arcTraveler[data-part='head'] {
+    animation:
+      dot-map-head var(--arc-loop) linear var(--loop-start) infinite,
+      dot-map-draw-head var(--arc-draw) cubic-bezier(0.45, 0, 0.2, 1) var(--arc-delay);
+  }
+
+  & .arcTraveler[data-part='tail'] {
+    animation: dot-map-tail var(--arc-loop) linear var(--loop-start) infinite;
+  }
+
+  & .arcLanding {
+    animation:
+      dot-map-land 900ms ease-out calc(var(--arc-delay) + var(--arc-draw) - 80ms),
+      dot-map-landing var(--arc-loop) linear var(--loop-start) infinite;
+  }
+}
+
+@keyframes dot-map-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes dot-map-draw-head {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  97% {
+    opacity: 1;
+  }
+
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+
+@keyframes dot-map-head {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.35, 1);
+  }
+
+  3% {
+    opacity: 1;
+  }
+
+  57% {
+    opacity: 1;
+  }
+
+  60%,
+  100% {
+    stroke-dashoffset: -0.999;
+    opacity: 0;
+  }
+}
+
+@keyframes dot-map-tail {
+  0% {
+    stroke-dashoffset: 0.1;
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.35, 1);
+  }
+
+  8% {
+    opacity: 0.8;
+  }
+
+  57% {
+    opacity: 0.8;
+  }
+
+  60%,
+  100% {
+    stroke-dashoffset: -0.899;
+    opacity: 0;
+  }
+}
+
+@keyframes dot-map-land {
+  from {
+    transform: scale(0.25);
+    opacity: 0.9;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes dot-map-landing {
+  0%,
+  58% {
+    transform: scale(0.25);
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+
+  59% {
+    transform: scale(0.25);
+    opacity: 0.9;
+  }
+
+  88%,
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* ---- marker ---- */
+
+.marker {
+  --dot-map-reach: calc(var(--dot-map-marker-size) / 2);
+
+  position: absolute;
+  z-index: 4;
+  top: var(--marker-y);
+  left: var(--marker-x);
+  display: grid;
+  place-items: center;
+  min-width: max(24px, var(--dot-map-marker-size));
+  min-height: max(24px, var(--dot-map-marker-size));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: 0;
+  translate: -50% -50%;
+}
+
+button.marker {
+  cursor: pointer;
+}
+
+.marker[data-active] {
+  z-index: 5;
+}
+
+.markerDot {
+  z-index: 1;
+  grid-area: 1 / 1;
+  width: var(--dot-map-marker-size);
+  height: var(--dot-map-marker-size);
+  border-radius: 50%;
+  background: var(--dot-map-strong);
+  /* It cuts the marker out of the land. */
+  box-shadow: 0 0 0 2px var(--mantine-color-body);
+  transition: scale 150ms ease;
+}
+
+.marker[data-custom] .markerDot {
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+}
+
+.marker[data-active] .markerDot {
+  scale: 1.25;
+}
+
+.marker[data-custom][data-active] .markerDot {
+  scale: 1.1;
+}
+
+.marker:focus-visible .markerDot {
+  box-shadow:
+    0 0 0 2px var(--mantine-color-body),
+    0 0 0 4px var(--mantine-color-text);
+}
+
+.pulse {
+  --pulse-size: calc(var(--dot-map-reach) * 3 + 17px);
+
+  /* Wider than the marker, and it takes no room in it. */
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--pulse-size);
+  height: var(--pulse-size);
+  translate: -50% -50%;
+  border: 1.5px solid var(--dot-map-strong);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage[data-started] .pulse {
+  animation: dot-map-pulse 2400ms cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+}
+
+.stage[data-started] .pulse + .pulse {
+  animation-delay: 1200ms;
+}
+
+@keyframes dot-map-pulse {
+  from {
+    transform: scale(0.3);
+    opacity: 0.8;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.label {
+  --away: calc(50% + var(--dot-map-reach) + 4px);
+  --diagonal: calc(50% + (var(--dot-map-reach) + 4px) * 0.7);
+
+  position: absolute;
+  padding: 1px 6px;
+  border-radius: var(--mantine-radius-sm);
+  background: color-mix(in srgb, var(--mantine-color-body) 88%, transparent);
+  color: var(--mantine-color-text);
+  font-weight: 600;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.35;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.label[data-side] {
+  opacity: 1;
+}
+
+.label[data-side='right'] {
+  top: 50%;
+  left: var(--away);
+  translate: 0 -50%;
+}
+
+.label[data-side='left'] {
+  top: 50%;
+  right: var(--away);
+  translate: 0 -50%;
+}
+
+.label[data-side='top'] {
+  bottom: var(--away);
+  left: 50%;
+  translate: -50% 0;
+}
+
+.label[data-side='bottom'] {
+  top: var(--away);
+  left: 50%;
+  translate: -50% 0;
+}
+
+.label[data-side='top-right'] {
+  bottom: var(--diagonal);
+  left: var(--diagonal);
+}
+
+.label[data-side='bottom-right'] {
+  top: var(--diagonal);
+  left: var(--diagonal);
+}
+
+.label[data-side='top-left'] {
+  right: var(--diagonal);
+  bottom: var(--diagonal);
+}
+
+.label[data-side='bottom-left'] {
+  top: var(--diagonal);
+  right: var(--diagonal);
+}
+
+/* A hidden label takes no pointer from what is under it. */
+.label:not([data-side]) {
+  pointer-events: none;
+}
+
+/* ---- legend ---- */
+
+.legend {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  align-items: center;
+  margin-top: var(--mantine-spacing-xs);
+  color: color-mix(in oklab, var(--mantine-color-text) 72%, var(--mantine-color-body));
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.legendScale {
+  flex: none;
+  width: 108px;
+  height: 12px;
+  fill: none;
+
+  @mixin rtl {
+    transform: scaleX(-1);
+  }
+}
+
+/* ---- paused, and still ---- */
+
+.stage[data-paused] * {
+  animation-play-state: paused !important;
+}
+
+/* Complete with no motion, and with no script too. */
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .arc[data-animated] .arcLine {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .arc[data-animated] .arcTraveler {
+    animation: none !important;
+  }
+
+  .arc[data-animated] .arcLanding {
+    opacity: 0.55;
+    animation: none !important;
+    r: calc(9 * var(--dot-map-px));
+  }
+
+  .pulse {
+    --pulse-size: calc(var(--dot-map-reach) * 2 + 12px);
+
+    opacity: 0.55;
+    animation: none !important;
+  }
+
+  .pulse + .pulse {
+    display: none;
+  }
+
+  .markerDot,
+  .label,
+  .regionDots {
+    transition: none;
+  }
+}
+
+/* Nobody places the labels: they all go to the right. */
+@media (scripting: none) {
+  .label {
+    top: 50%;
+    left: var(--away);
+    opacity: 1;
+    translate: 0 -50%;
+  }
+}
+
+@media (forced-colors: active) {
+  .root {
+    --dot-map-land: GrayText !important;
+  }
+
+  .root,
+  .region,
+  .arc,
+  .marker {
+    --dot-map-strong: CanvasText !important;
+  }
+
+  .regionDots {
+    stroke: CanvasText;
+  }
+
+  .region[data-active] .regionDots {
+    stroke: Highlight;
+  }
+
+  .region[data-active] [data-part='plate'],
+  .region:focus-visible [data-part='plate'] {
+    stroke: Canvas;
+  }
+
+  .markerDot {
+    forced-color-adjust: none;
+  }
+
+  .marker[data-active] {
+    --dot-map-strong: Highlight !important;
+  }
+}
