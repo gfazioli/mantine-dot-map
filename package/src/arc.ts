@@ -56,11 +56,10 @@ export function getArc(
   // The normal that points up.
   const side = dx < 0 || (dx === 0 && dy < 0) ? -1 : 1;
   const bend = curvature * side;
-  // Held down so that the top of the curve stays inside the map.
-  const control: Cell = [
-    (ax + bx) / 2 + dy * bend,
-    Math.max((ay + by) / 2 - dx * bend, 1.5 - (ay + by) / 2),
-  ];
+  // Held down so that the top of the curve stays inside the map, when both its ends are.
+  const middle = (ay + by) / 2;
+  const highest = Math.min(ay, by) < 0 ? -Infinity : 1.5 - middle;
+  const control: Cell = [(ax + bx) / 2 + dy * bend, Math.max(middle - dx * bend, highest)];
 
   // The curve itself decides, not its two ends: it may bulge over the edge, or only pass by.
   const [left, right] = extent(ax, control[0], bx);

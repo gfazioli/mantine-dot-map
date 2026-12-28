@@ -313,6 +313,36 @@ describe('keyboard', () => {
     expect(document.querySelector('[data-active]')).toBeNull();
   });
 
+  it('lights what came last, the pointer or the focus', () => {
+    render(<Full />);
+    hover(get('Italy, 50'));
+    act(() => get('Italy, 50').focus());
+    key('ArrowRight');
+    expect(get('Brazil, 1,200')).toHaveFocus();
+    expect(tooltip()).toBe('Brazil1,200');
+    expect(get('Italy, 50')).not.toHaveAttribute('data-active');
+    key('Escape');
+    expect(tooltip()).toBeNull();
+    key('ArrowRight');
+    expect(tooltip()).toBe('MilanHeadquarters');
+    hover(get('Tokyo'));
+    expect(tooltip()).toBe('Tokyo');
+    leave(get('Tokyo'));
+    expect(tooltip()).toBe('MilanHeadquarters');
+  });
+
+  it('closes with Escape a tooltip of the pointer, wherever the focus is', () => {
+    const { unmount } = render(<Full />);
+    hover(get('Italy, 50'));
+    expect(tooltip()).toBe('Italy50');
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(tooltip()).toBeNull();
+    const remove = jest.spyOn(document, 'removeEventListener');
+    unmount();
+    expect(remove.mock.calls.map(([name]) => name)).toContain('keydown');
+    remove.mockRestore();
+  });
+
   it('presses a region with Enter and Space, and a marker is a button', () => {
     const onRegion = jest.fn();
     const onMarker = jest.fn();
@@ -352,10 +382,10 @@ describe('keyboard', () => {
 describe('controller', () => {
   let map: DotMapController;
   let renders = 0;
-  function Controlled() {
+  function Controlled({ more }: { more?: boolean }) {
     map = useDotMap();
     renders += 1;
-    return <Full controller={map} />;
+    return <Full controller={map}>{more && <DotMap.Arc from={tokyo} to={milan} animated />}</Full>;
   }
 
   it('plays, pauses and replays, and renders nothing', () => {
@@ -388,7 +418,7 @@ describe('controller', () => {
     expect(document.querySelector('[data-active]')).toBeNull();
   });
 
-  it('shows the arcs when it is paused before it plays', () => {
+  it('shows the arcs when it is paused before it plays', async () => {
     let see: (seen: boolean) => void = () => {};
     const original = window.IntersectionObserver;
     window.IntersectionObserver = class {
@@ -398,16 +428,35 @@ describe('controller', () => {
       observe() {}
       disconnect() {}
     } as unknown as typeof IntersectionObserver;
-    render(<Controlled />);
+    const { update } = render(<Controlled />);
     const stage = part('stage')!;
-    expect(stage).not.toHaveAttribute('data-still');
+    const arc = part('arc')!;
+    expect(arc).not.toHaveAttribute('data-still');
     act(() => map.pause());
     act(() => see(true));
-    expect(stage).toHaveAttribute('data-still');
+    expect(arc).toHaveAttribute('data-still');
     expect(stage).not.toHaveAttribute('data-started');
     act(() => map.play());
-    expect(stage).not.toHaveAttribute('data-still');
+    expect(arc).not.toHaveAttribute('data-still');
     expect(stage).toHaveAttribute('data-started');
+
+    // The other order: in WebKit the map is seen a moment before the effect that pauses it.
+    const clock = jest.spyOn(performance, 'now');
+    clock.mockReturnValue(1000);
+    act(() => map.replay());
+    clock.mockReturnValue(1002);
+    act(() => map.pause());
+    expect(arc).toHaveAttribute('data-still');
+
+    // One that has moved stays in its frame, and one that comes later is complete.
+    act(() => map.play());
+    clock.mockReturnValue(3000);
+    act(() => map.pause());
+    expect(arc).not.toHaveAttribute('data-still');
+    clock.mockRestore();
+    update(<Controlled more />);
+    await act(async () => {});
+    expect(parts('arc').map((node) => node.hasAttribute('data-still'))).toEqual([false, true]);
     window.IntersectionObserver = original;
   });
 

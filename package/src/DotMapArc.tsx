@@ -10,8 +10,8 @@ import {
   type Factory,
   type MantineColor,
 } from '@mantine/core';
-import { useIsomorphicEffect } from '@mantine/hooks';
-import React, { useId, useMemo } from 'react';
+import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
+import React, { useId, useMemo, useRef } from 'react';
 import { arcPoints, getArc, type DotMapPlace } from './arc';
 import { useDotMapContext } from './DotMap.context';
 import { clamp } from './grid';
@@ -77,11 +77,14 @@ export const DotMapArc = factory<DotMapArcFactory>((_props) => {
     styles,
     vars: _vars,
     mod,
+    ref,
     ...others
   } = useProps('DotMapArc', defaultProps, _props);
   const theme = useMantineTheme();
   const { getStyles, engine, grid } = useDotMapContext();
   const id = useId();
+  const element = useRef<SVGSVGElement>(null);
+  const merged = useMergedRef(element, ref);
   const gradient = `dot-map-${id.replace(/[^\w-]/g, '')}`;
 
   const arc = useMemo(
@@ -90,7 +93,12 @@ export const DotMapArc = factory<DotMapArcFactory>((_props) => {
   );
 
   useIsomorphicEffect(
-    () => engine.setArc(id, arcPoints(arc), Boolean(animated) && arc.shifts.length > 0),
+    () =>
+      engine.setArc(id, {
+        element: element.current,
+        points: arcPoints(arc),
+        moving: Boolean(animated) && arc.shifts.length > 0,
+      }),
     [engine, id, arc, animated]
   );
   useIsomorphicEffect(() => () => engine.remove(id), [engine, id]);
@@ -118,6 +126,7 @@ export const DotMapArc = factory<DotMapArcFactory>((_props) => {
       }}
       mod={[{ animated, color: color !== undefined }, mod]}
       {...others}
+      ref={merged}
     >
       <defs>
         <linearGradient

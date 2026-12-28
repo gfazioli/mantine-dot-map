@@ -190,11 +190,11 @@
   stroke-width: calc(1.5 * var(--dot-map-px));
 }
 
-.stage:not([data-started], [data-still]) .arc[data-animated] .arcLine {
+.stage:not([data-started]) .arc[data-animated]:not([data-still]) .arcLine {
   stroke-dashoffset: 1;
 }
 
-.stage[data-started] .arc[data-animated] {
+.stage[data-started] .arc[data-animated]:not([data-still]) {
   --loop-start: calc(var(--arc-delay) + var(--arc-draw) + 900ms);
 
   & .arcLine {

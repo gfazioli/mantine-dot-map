@@ -206,6 +206,13 @@ describe('arc', () => {
     expect(getArc(europe, sydney, { lat: -36.85, lng: 174.76 }, 0.3).shifts).toEqual([]);
   });
 
+  it('is not pulled down into a view that both its ends are above', () => {
+    const africa = getGrid('africa', 'equirectangular', 96);
+    const london = { lat: 51.51, lng: -0.13 };
+    expect(getArc(africa, london, { lat: 55.76, lng: 37.62 }, 0.3).shifts).toEqual([]);
+    expect(getArc(africa, london, { lat: 30.04, lng: 31.24 }, 0.3).shifts).toEqual([0]);
+  });
+
   it('comes back on the other side when only its curve goes over the edge', () => {
     const arc = getArc(world, { lat: 64.73, lng: 177.51 }, { lat: -13.83, lng: -171.76 }, 0.3);
     expect(arc.shifts).toHaveLength(2);
