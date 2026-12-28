@@ -86,8 +86,8 @@ export function clamp(value: number, min: number, max: number) {
 }
 
 /**
- * The last digits of a sine, a logarithm or a hypotenuse change from one engine to another. Without them
- * the server and every browser draw the same map, also where two dots are equally near.
+ * The last digits of a cosine, a logarithm or a hypotenuse change from one engine to another: without them,
+ * two dots that are equally near are a tie everywhere, and `claim` breaks it by index.
  */
 const settle = (value: number) => Math.round(value * 1e6) / 1e6;
 
