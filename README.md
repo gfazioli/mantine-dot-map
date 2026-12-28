@@ -1,13 +1,13 @@
-# Mantine Led Component
+# Mantine Dot Map
 
-<img alt="Mantine Led" src="https://github.com/gfazioli/mantine-led/blob/master/logo.jpeg" />
+<img alt="Mantine Dot Map" src="https://mantine-extensions.vercel.app/images/mantine-dot-map.jpeg" />
 
 <div align="center">
 
-  [![NPM version](https://img.shields.io/npm/v/%40gfazioli%2Fmantine-led?style=for-the-badge)](https://www.npmjs.com/package/@gfazioli/mantine-led)
-  [![NPM Downloads](https://img.shields.io/npm/dm/%40gfazioli%2Fmantine-led?style=for-the-badge)](https://www.npmjs.com/package/@gfazioli/mantine-led)
-  [![NPM Downloads](https://img.shields.io/npm/dy/%40gfazioli%2Fmantine-led?style=for-the-badge&label=%20&color=f90)](https://www.npmjs.com/package/@gfazioli/mantine-led)
-  ![NPM License](https://img.shields.io/npm/l/%40gfazioli%2Fmantine-led?style=for-the-badge)
+  [![NPM version](https://img.shields.io/npm/v/%40gfazioli%2Fmantine-dot-map?style=for-the-badge)](https://www.npmjs.com/package/@gfazioli/mantine-dot-map)
+  [![NPM Downloads](https://img.shields.io/npm/dm/%40gfazioli%2Fmantine-dot-map?style=for-the-badge)](https://www.npmjs.com/package/@gfazioli/mantine-dot-map)
+  [![NPM Downloads](https://img.shields.io/npm/dy/%40gfazioli%2Fmantine-dot-map?style=for-the-badge&label=%20&color=f90)](https://www.npmjs.com/package/@gfazioli/mantine-dot-map)
+  ![NPM License](https://img.shields.io/npm/l/%40gfazioli%2Fmantine-dot-map?style=for-the-badge)
 
 ---
 
@@ -18,51 +18,71 @@
 ## Overview
 
 This component is created on top of the [Mantine](https://mantine.dev/) library.
+It requires **Mantine 9.x** and **React 19**.
 
-The [Mantine Led](https://gfazioli.github.io/mantine-led/) component is a highly customizable LED indicator for React applications built with Mantine. It provides visual feedback for status indicators, notifications, and interactive elements with support for various colors, sizes, animations, and states.
-
-## Features
-
-- 🎨 **Theme Integration**: Full Mantine theme support with all theme colors
-- 📐 **Flexible Sizing**: Supports all Mantine sizes plus custom values
-- ✨ **Rich Animations**: Multiple animation types (pulse, flash, breathe, blink, glow)
-- 🎭 **Visual Variants**: Flat and 3D rendering styles
-- 🏷️ **Label Support**: Optional labels with configurable positioning
-- 🎛️ **Controlled State**: Full control over the LED on/off state
-- ♿ **Accessibility**: Follows WAI-ARIA best practices
-- 🎨 **Styles API**: Extensive styling customization support
-- 📦 **TypeScript**: Full type safety out of the box
+[Mantine Dot Map](https://gfazioli.github.io/mantine-dot-map/) draws the world in dots and puts your data on it: routes between cities, values by country, places. The map comes with the package, about 12 KB compressed, so there are no tiles to load and no API key.
 
 > [!note]
 >
-> → [Demo and Documentation](https://gfazioli.github.io/mantine-led/) → [More Mantine Components](https://mantine-extensions.vercel.app/)
+> → [Demo and Documentation](https://gfazioli.github.io/mantine-dot-map/) → [More Mantine Components](https://mantine-extensions.vercel.app/)
+
+## Features
+
+- 🌍 **Values by country**: `DotMap.Region` takes an ISO code and a value, which sets the color and the size of the dots, with a legend
+- ✈️ **Routes**: `DotMap.Arc` draws itself, then a light travels along it and a ring opens where it lands. It crosses the date line when that is the shorter way
+- 📍 **Places**: `DotMap.Marker` with a label, a pulse, a click or a component of your own in place of the dot
+- 🔎 **Every country is there**: one too small for a dot of its own takes the nearest
+- 🏷️ **Labels that never overlap**: each finds a free side, or leaves its name to the tooltip
+- 🗺️ **The world, a continent or a box of your own**, in two projections and at any density
+- 🎨 **Theme colors**, in both color schemes, that read on the page
+- 📐 **Responsive**: `dotSize`, `markerSize` and `arcWidth` as CSS media queries, with no re-render
+- 🎮 **A controller**: `useDotMap` with `play`, `pause`, `replay` and `highlight`
+- ♿ **Accessible**: one tab stop, arrows, Home, End and Escape, a full name for every country and place, forced colors
+- 🐢 **Reduced motion**: the arcs are complete and nothing moves
+- 💤 **Nothing at rest**: the motion is CSS, and it stops when the map leaves the screen
+- 🧩 **Styles API** and **TypeScript** support, like every Mantine component
 
 ## Installation
 
 ```sh
-npm install @gfazioli/mantine-led
+npm install @gfazioli/mantine-dot-map
 ```
 or 
 
 ```sh
-yarn add @gfazioli/mantine-led
+yarn add @gfazioli/mantine-dot-map
 ```
 
 After installation import package styles at the root of your application:
 
 ```tsx
-import '@gfazioli/mantine-led/styles.css';
+import '@gfazioli/mantine-dot-map/styles.css';
 ```
 
 ## Usage
 
 ```tsx
-import { Led } from '@gfazioli/mantine-led';
+import { DotMap } from '@gfazioli/mantine-dot-map';
+
+const milan = { lat: 45.46, lng: 9.19 };
+const tokyo = { lat: 35.68, lng: 139.69 };
 
 function Demo() {
-  return  <Led />;
+  return (
+    <DotMap domain={[0, 100]}>
+      <DotMap.Region code="BR" value={80} />
+      <DotMap.Region code="IT" value={45} />
+      <DotMap.Arc from={milan} to={tokyo} animated />
+      <DotMap.Marker {...milan} label="Milan" withLabel pulse />
+      <DotMap.Marker {...tokyo} label="Tokyo" withLabel />
+    </DotMap>
+  );
 }
 ```
+
+## Map data
+
+The land comes from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Countries answer to their ISO 3166-1 alpha-2 code: Crimea belongs to Ukraine, and Kosovo, which has no code there, answers to `XK`. The [documentation](https://gfazioli.github.io/mantine-dot-map/) has the whole list of choices.
 
 ## Sponsor
 
