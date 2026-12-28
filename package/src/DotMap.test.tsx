@@ -43,13 +43,13 @@ const leave = (element: Element) => fireEvent.pointerLeave(element, { pointerTyp
 const key = (name: string, init = {}) =>
   fireEvent.keyDown(document.activeElement!, { key: name, ...init });
 
-function Full({ children, ...props }: Partial<DotMapProps>) {
+function Full({ children, wait, ...props }: Partial<DotMapProps> & { wait?: number }) {
   return (
     <DotMap domain={[0, 100]} {...props}>
       <DotMap.Marker {...milan} label="Milan" tooltip="Headquarters" withLabel pulse />
       <DotMap.Region code="IT" value={50} />
       <DotMap.Region code="br" value={1200} />
-      <DotMap.Arc from={milan} to={tokyo} animated />
+      <DotMap.Arc from={milan} to={tokyo} animated delay={wait} />
       <DotMap.Marker {...tokyo} label="Tokyo" />
       {children}
     </DotMap>
@@ -151,6 +151,22 @@ describe('DotMap', () => {
     );
     expect(get('Pacific').querySelectorAll('g')).toHaveLength(2);
     expect(parts('arcTraveler')).toHaveLength(0);
+  });
+});
+
+describe('density', () => {
+  it('keeps both halves of an arc over the date line, so that they stay in step', () => {
+    const map = (density: number) => (
+      <DotMap density={density}>
+        <DotMap.Arc from={tokyo} to={{ lat: 37.77, lng: -122.42 }} label="Pacific" animated />
+      </DotMap>
+    );
+    const { update } = render(map(144));
+    const halves = [...get('Pacific').querySelectorAll('g')];
+    expect(halves).toHaveLength(2);
+    update(map(96));
+    expect([...get('Pacific').querySelectorAll('g')]).toEqual(halves);
+    halves.forEach((half) => expect(half).toBeInTheDocument());
   });
 });
 
@@ -382,10 +398,14 @@ describe('keyboard', () => {
 describe('controller', () => {
   let map: DotMapController;
   let renders = 0;
-  function Controlled({ more }: { more?: boolean }) {
+  function Controlled({ more, wait }: { more?: boolean; wait?: number }) {
     map = useDotMap();
     renders += 1;
-    return <Full controller={map}>{more && <DotMap.Arc from={tokyo} to={milan} animated />}</Full>;
+    return (
+      <Full controller={map} wait={wait}>
+        {more && <DotMap.Arc from={tokyo} to={milan} animated />}
+      </Full>
+    );
   }
 
   it('plays, pauses and replays, and renders nothing', () => {
@@ -453,10 +473,23 @@ describe('controller', () => {
     clock.mockReturnValue(3000);
     act(() => map.pause());
     expect(arc).not.toHaveAttribute('data-still');
-    clock.mockRestore();
-    update(<Controlled more />);
+    act(() => map.replay());
+    clock.mockReturnValue(3400);
+    act(() => map.pause());
+    expect(arc).not.toHaveAttribute('data-still');
+    update(<Controlled wait={800} />);
+    act(() => map.replay());
+    clock.mockReturnValue(3800);
+    act(() => map.pause());
+    expect(arc).toHaveAttribute('data-still');
+    act(() => map.play());
+    clock.mockReturnValue(5000);
+    act(() => map.pause());
+    expect(arc).not.toHaveAttribute('data-still');
+    update(<Controlled more wait={800} />);
     await act(async () => {});
     expect(parts('arc').map((node) => node.hasAttribute('data-still'))).toEqual([false, true]);
+    clock.mockRestore();
     window.IntersectionObserver = original;
   });
 
