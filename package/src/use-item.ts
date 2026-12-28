@@ -90,14 +90,11 @@ export function useItem({ kind, tip, code, at, name, moving, handlers, dot, labe
       },
       onFocus: (event: React.FocusEvent<any>) => {
         handlers.onFocus?.(event);
-        engine.focused(id);
-        if (isFocusVisible(event.currentTarget)) {
-          engine.enter(id);
-        }
+        engine.focused(id, isFocusVisible(event.currentTarget));
       },
       onBlur: (event: React.FocusEvent<any>) => {
         handlers.onBlur?.(event);
-        engine.leave(id);
+        engine.blurred(id);
       },
       onClick: (event: React.MouseEvent<any>) => {
         handlers.onClick?.(event);

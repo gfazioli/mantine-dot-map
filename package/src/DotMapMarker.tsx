@@ -32,7 +32,7 @@ export interface DotMapMarkerProps
   /** Shows the label by the marker, on the side that is free, `false` by default. It is hidden where no side is */
   withLabel?: boolean;
 
-  /** What the tooltip says under the label. `false` for no tooltip */
+  /** What the tooltip says under the label. `false` for no tooltip. A screen reader says a text or a number: with JSX, pass `aria-label` too */
   tooltip?: React.ReactNode;
 
   /** Two rings open around the marker, one after the other, `false` by default */

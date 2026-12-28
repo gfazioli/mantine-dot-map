@@ -63,6 +63,7 @@ describe('DotMap', () => {
       'DotMapArc',
       'DotMapMarker',
     ]);
+    expect(DotMap.varsResolver).toBeInstanceOf(Function);
     const root = createRef<HTMLDivElement>();
     const region = createRef<SVGSVGElement>();
     const marker = createRef<HTMLDivElement>();
@@ -177,6 +178,42 @@ describe('tooltip', () => {
     expect(tooltip()).toBe('Italy2');
   });
 
+  it('follows a marker that moves, and a region when the view changes', async () => {
+    const at = () =>
+      [...document.querySelectorAll<HTMLElement>('[aria-hidden]')].find(
+        (node) => node.style.pointerEvents === 'none' && node.style.left
+      )!.style.left;
+    const map = (lng: number, view: DotMapProps['view'] = 'world') => (
+      <DotMap view={view}>
+        <DotMap.Region code="IT" />
+        <DotMap.Marker lat={45} lng={lng} label="Van" />
+      </DotMap>
+    );
+    const { update } = render(map(0));
+    act(() => get('Van').focus());
+    const before = at();
+    await act(async () => update(map(20)));
+    expect(Number.parseFloat(at()) - Number.parseFloat(before)).toBeCloseTo((20 / 360) * 100, 1);
+    act(() => get('Italy').focus());
+    const world = at();
+    await act(async () => update(map(20, 'europe')));
+    expect(at()).not.toBe(world);
+  });
+
+  it('opens for a zero under a label that is on the map', async () => {
+    const map = (value: React.ReactNode) => (
+      <DotMap>
+        <DotMap.Marker {...milan} label="Milan" tooltip={value} withLabel />
+      </DotMap>
+    );
+    const { update } = render(map(0));
+    part('label')!.dataset.side = 'right';
+    hover(get('Milan, 0'));
+    expect(tooltip()).toBe('Milan0');
+    await act(async () => update(map('')));
+    expect(tooltip()).toBeNull();
+  });
+
   it('closes when its item leaves the map', () => {
     const { update } = render(<Full />);
     hover(get('Italy, 50'));
@@ -259,7 +296,21 @@ describe('keyboard', () => {
     key('Escape');
     leave(get('Italy, 50'));
     expect(get('Italy, 50')).toHaveFocus();
+    expect(get('Italy, 50')).toHaveAttribute('data-active');
+    expect(tooltip()).toBeNull();
+  });
+
+  it('comes back to the item with the focus when the pointer leaves another', () => {
+    render(<Full />);
+    act(() => get('Italy, 50').focus());
+    expect(tooltip()).toBe('Italy50');
+    hover(get('Milan, Headquarters'));
+    expect(tooltip()).toBe('MilanHeadquarters');
     expect(get('Italy, 50')).not.toHaveAttribute('data-active');
+    leave(get('Milan, Headquarters'));
+    expect(tooltip()).toBe('Italy50');
+    act(() => get('Italy, 50').blur());
+    expect(document.querySelector('[data-active]')).toBeNull();
   });
 
   it('presses a region with Enter and Space, and a marker is a button', () => {
@@ -335,6 +386,29 @@ describe('controller', () => {
     expect(tooltip()).toBeNull();
     act(() => map.highlight(null));
     expect(document.querySelector('[data-active]')).toBeNull();
+  });
+
+  it('shows the arcs when it is paused before it plays', () => {
+    let see: (seen: boolean) => void = () => {};
+    const original = window.IntersectionObserver;
+    window.IntersectionObserver = class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        see = (isIntersecting) => callback([{ isIntersecting }]);
+      }
+      observe() {}
+      disconnect() {}
+    } as unknown as typeof IntersectionObserver;
+    render(<Controlled />);
+    const stage = part('stage')!;
+    expect(stage).not.toHaveAttribute('data-still');
+    act(() => map.pause());
+    act(() => see(true));
+    expect(stage).toHaveAttribute('data-still');
+    expect(stage).not.toHaveAttribute('data-started');
+    act(() => map.play());
+    expect(stage).not.toHaveAttribute('data-still');
+    expect(stage).toHaveAttribute('data-started');
+    window.IntersectionObserver = original;
   });
 
   it('does nothing with no map', () => {

@@ -15,11 +15,24 @@ export interface ArcGeometry {
   end: Cell;
   /** Length of the straight line between the two places, in cells */
   length: number;
-  /** Where the arc is drawn: twice when it leaves the map on one side and comes back on the other */
+  /**
+   * Where the arc is drawn, a turn of the earth away or not: twice when it leaves the map on one side
+   * and comes back on the other, never when no part of it is in view
+   */
   shifts: number[];
 }
 
 const round = (value: number) => Number(value.toFixed(2));
+
+/** The least and the most of a quadratic curve along one axis. */
+function extent(start: number, control: number, end: number) {
+  const top = (start - control) / (start - 2 * control + end);
+  const values = [start, end];
+  if (top > 0 && top < 1) {
+    values.push((1 - top) ** 2 * start + 2 * top * (1 - top) * control + top ** 2 * end);
+  }
+  return [Math.min(...values), Math.max(...values)];
+}
 
 /** A quadratic curve bent to the upper side of the straight line, by the shorter way round the earth. */
 export function getArc(
@@ -49,15 +62,12 @@ export function getArc(
     Math.max((ay + by) / 2 - dx * bend, 1.5 - (ay + by) / 2),
   ];
 
-  const shifts = [0];
-  if (grid.round) {
-    if (Math.min(ax, bx) < 0) {
-      shifts.push(grid.turn);
-    }
-    if (Math.max(ax, bx) > grid.cols) {
-      shifts.push(-grid.turn);
-    }
-  }
+  // The curve itself decides, not its two ends: it may bulge over the edge, or only pass by.
+  const [left, right] = extent(ax, control[0], bx);
+  const [top, bottom] = extent(ay, control[1], by);
+  const shifts = [0, -grid.turn, grid.turn].filter(
+    (shift) => right + shift >= 0 && left + shift <= grid.cols && bottom >= 0 && top <= grid.rows
+  );
 
   return {
     path: `M${round(ax)} ${round(ay)}Q${round(control[0])} ${round(control[1])} ${round(bx)} ${round(by)}`,
