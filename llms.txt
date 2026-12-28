@@ -126,6 +126,10 @@ function Demo() {
 
 `density` is the number of dots from one side to the other. A dot reads well with about 3.5px of room, so use around 84 dots on a phone card and 144 from 500px up.
 
+## Video tutorial
+
+[Add a dotted world map to your page](https://www.youtube.com/watch?v=fiFuft4PUhE): Install Dot Map, put it above a table of orders, color a country by its value, read its name under the pointer, bring in Malta, a country that no dot falls on, join two cities with an arc that draws itself, then make one region for each row of your data and light a country from its row with useDotMap.
+
 ## Values by country
 
 `domain` holds the two ends of the scale, and each `value` takes its place between them. It sets the color and the size of the dots, so the map reads without the color too. When a few countries are far above the others, bend the scale: here it is `Math.sqrt`.
