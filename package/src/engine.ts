@@ -33,6 +33,18 @@ export interface Item {
   label?: HTMLElement | null;
 }
 
+/** An arc, as it tells the engine */
+interface Arc {
+  element: Element | null;
+  points: Cell[];
+  moving: boolean;
+  /** When it began to draw itself */
+  since?: number;
+}
+
+/** A pause this close to the start, in milliseconds, comes before anyone has seen it move. */
+const AT_ONCE = 100;
+
 /** The item under the pointer, or the one with the focus */
 interface Held {
   id: string;
@@ -57,12 +69,14 @@ export class DotMapEngine {
 
   private pointed: Held | null = null;
   private focus: Held | null = null;
+  /** Which of the two came last: that one is lit */
+  private byFocus = false;
   /** What the controller lights: the code of a region or the label of a marker */
   private highlighted: string | null = null;
 
   private listeners = new Set<() => void>();
   private items = new Map<string, Item>();
-  private arcs = new Map<string, { points: Cell[]; moving: boolean }>();
+  private arcs = new Map<string, Arc>();
   /** The items as they were in the page at the last render of the map */
   private order = '';
   private stage: HTMLElement | null = null;
@@ -104,13 +118,18 @@ export class DotMapEngine {
     ) {
       this.schedule();
     }
-    if (before?.tip?.title !== item.tip?.title || before?.tip?.body !== item.tip?.body) {
+    if (
+      before?.code !== item.code ||
+      before?.tip?.title !== item.tip?.title ||
+      before?.tip?.body !== item.tip?.body
+    ) {
       this.updateTip();
     }
   }
 
-  setArc(id: string, points: Cell[], moving: boolean) {
-    this.arcs.set(id, { points, moving });
+  setArc(id: string, arc: Omit<Arc, 'since'>) {
+    const before = this.arcs.get(id);
+    this.arcs.set(id, { ...arc, since: before?.moving ? before.since : undefined });
     this.schedule();
   }
 
@@ -185,7 +204,10 @@ export class DotMapEngine {
     this.stage = stage;
     this.scheduled = true;
 
-    const resize = new ResizeObserver(() => this.layout());
+    const resize = new ResizeObserver(() => {
+      this.layout();
+      this.updateTip();
+    });
     resize.observe(stage);
     this.resize = resize;
     this.items.forEach((item) => this.watch(item));
@@ -269,8 +291,19 @@ export class DotMapEngine {
     if (runs) {
       stage.dataset.started = 'true';
     }
-    // Paused before it ever played: the arcs are there, complete.
-    stage.toggleAttribute('data-still', this.paused && !stage.dataset.started);
+    const now = performance.now();
+    this.arcs.forEach((arc) => {
+      if (runs && arc.moving) {
+        arc.since ??= now;
+      } else if (this.paused && now - (arc.since ?? now) < AT_ONCE) {
+        arc.since = undefined;
+      }
+      // Paused before it ever moved: it is there, complete.
+      arc.element?.toggleAttribute(
+        'data-still',
+        this.paused && arc.moving && arc.since === undefined
+      );
+    });
     stage.toggleAttribute('data-paused', !runs);
     // The layer of what moves is kept only while something does.
     const moves = [...this.items.values(), ...this.arcs.values()].some(({ moving }) => moving);
@@ -290,6 +323,9 @@ export class DotMapEngine {
   replay = () => {
     if (this.stage) {
       delete this.stage.dataset.started;
+      this.arcs.forEach((arc) => {
+        arc.since = undefined;
+      });
       void this.stage.offsetWidth; // the animations end here, and start again below
     }
     this.play();
@@ -297,9 +333,9 @@ export class DotMapEngine {
 
   /* ---- the item that is lit ---- */
 
-  /** The pointer comes first: with it away, what has the focus is lit again. */
+  /** The last of the two to come, and the other when that one goes. */
   private get held() {
-    return this.pointed ?? this.focus;
+    return this.byFocus ? (this.focus ?? this.pointed) : (this.pointed ?? this.focus);
   }
 
   highlight = (key: string | null) => {
@@ -315,6 +351,8 @@ export class DotMapEngine {
 
   enter(id: string, pointer: { clientX: number; clientY: number }) {
     this.pointed = { id, from: this.cellAt(pointer) };
+    this.byFocus = false;
+    document.addEventListener('keydown', this.onEscape);
     this.updateTip();
     this.notify();
   }
@@ -322,6 +360,7 @@ export class DotMapEngine {
   leave(id: string) {
     if (this.pointed?.id === id) {
       this.pointed = null;
+      document.removeEventListener('keydown', this.onEscape);
       this.updateTip();
       this.notify();
     }
@@ -333,6 +372,7 @@ export class DotMapEngine {
     this.setTabStop(id);
     if (visible) {
       this.focus = { id };
+      this.byFocus = true;
       this.updateTip();
       this.notify();
     }
@@ -345,6 +385,13 @@ export class DotMapEngine {
       this.notify();
     }
   }
+
+  /** With the pointer on the map the focus may be anywhere on the page. */
+  private onEscape = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && !event.defaultPrevented) {
+      this.closeTip();
+    }
+  };
 
   closeTip() {
     [this.pointed, this.focus].forEach((held) => held && (held.closed = true));

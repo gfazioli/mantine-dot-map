@@ -38,8 +38,8 @@ export const DotMapStylesApi: StylesApiData<DotMapFactory> = {
     { modifier: 'data-started', selector: 'stage', condition: 'The motion has started' },
     {
       modifier: 'data-still',
-      selector: 'stage',
-      condition: 'The controller paused the map before anything moved',
+      selector: 'arc',
+      condition: 'The map was paused before the arc began to move',
     },
     {
       modifier: 'data-paused',
