@@ -49,8 +49,14 @@ const APART: [state: string, code: string, box: [number, number, number, number]
   ['NL', 'BQ', [-69, 12, -62.5, 18]],
 ];
 
+/**
+ * Natural Earth gives Morocco most of Western Sahara, in one polygon with its own land. ISO 3166 has
+ * a code for all of it, and the border between the two is this parallel.
+ */
+const SAHARA = { state: 'MA', code: 'EH', north: 27 + 40 / 60, middle: [24.2, -13.7] } as const;
+
 /** Places that Natural Earth 1:50m does not draw: latitude and longitude. */
-const POINTS: Record<string, [number, number]> = {
+const POINTS: Record<string, readonly [number, number]> = {
   CC: [-12.17, 96.84],
   CX: [-10.49, 105.63],
   GI: [36.14, -5.35],
@@ -105,7 +111,10 @@ function countryAt(lng: number, near: [number, Shape[]][], lat: number) {
       return inside && geoContains(polygon, [lng, lat]);
     })
   );
-  return found ? found[0] : -1;
+  const country = found ? found[0] : -1;
+  return codes[country] === SAHARA.state && lat < SAHARA.north
+    ? codes.indexOf(SAHARA.code)
+    : country;
 }
 
 const base36 = (value: number) => value.toString(36);
@@ -153,7 +162,8 @@ for (let lat = NORTH - STEP / 2; lat > SOUTH; lat -= STEP) {
 
 const places = codes.map((code) => {
   const largest = (shapes.get(code) ?? []).toSorted((a, b) => b.area - a.area)[0];
-  const [lat, lng] = POINTS[code] ?? [largest.center[1], largest.center[0]];
+  const [lat, lng] =
+    code === SAHARA.code ? SAHARA.middle : (POINTS[code] ?? [largest.center[1], largest.center[0]]);
   return `${code}${code ? `${Number(lat.toFixed(1))},${Number(lng.toFixed(1))}` : ''}`;
 });
 

@@ -67,6 +67,7 @@ At this scale a dot says which country it is, not where exactly it lies. To show
 The land comes from [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain. Countries answer to their ISO 3166-1 alpha-2 code:
 
 - Crimea belongs to Ukraine, as in ISO 3166.
+- Western Sahara answers to `EH`, all of it, up to its border with Morocco.
 - Kosovo has no code in ISO 3166 and answers to `XK`, the one in common use.
 - French Guiana, Guadeloupe, Martinique, Réunion, Mayotte, Svalbard and the Caribbean Netherlands answer to their own code: `GF`, `GP`, `MQ`, `RE`, `YT`, `SJ` and `BQ`.
 - Northern Cyprus and Somaliland have no code. They are drawn as land and belong to no region.
@@ -130,6 +131,7 @@ Arcs and pulses are CSS animations, and nothing runs in JavaScript while they pl
 
 - The map is one tab stop. The arrows go through the regions, then the markers, in the order you wrote them. Home and End go to the first and the last.
 - The focus opens the tooltip, and Escape closes it.
+- What `tooltip` says is part of the name when it is a text or a number. With JSX, pass the whole name in `aria-label`.
 - Regions and markers have a full name, such as "Italy, 11,400 visitors". With `onClick` they are buttons.
 - An arc is skipped, unless it has a `label`.
 - A country with one dot is a small target on a small map. When a press on it matters, put a list beside the map, as above.

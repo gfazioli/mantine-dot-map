@@ -66,7 +66,7 @@ The `next.config.mjs` dynamically sets `basePath` from the repository field in `
 - The `items` layer is promoted (`will-change`) only while something moves: without it every frame paints the land again.
 - What is placed around a marker (`pulse`, `label`) is `position: absolute`: a negative margin in percent moves the dot in WebKit.
 - The light values of the colors stand outside the `light` mixin: with no script the page has no color scheme.
-- Crimea, Kosovo and the lands with a code of their own are choices of the author, listed in `docs.mdx`: `scripts/land/generate.ts` holds them, and a test holds Crimea.
+- Crimea, Western Sahara, Kosovo and the lands with a code of their own are choices of the author, listed in `docs.mdx`: `scripts/land/generate.ts` holds them, and `grid.test.ts` holds the first two.
 
 ## Testing
 
