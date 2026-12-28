@@ -246,12 +246,12 @@ function Demo() {
 
 ## Small countries
 
-With 144 dots a dot is 2.5 degrees wide, and no dot falls on Austria, the Netherlands, Israel or Cuba. A country like these takes the nearest dot, so every country of your data is on the map:
+With 144 dots a dot is 2.5 degrees wide, and no dot falls on Austria, the Netherlands, Cuba or Mauritius. A country like these takes the nearest dot, so every country of your data is on the map:
 
 ```tsx
 import { DotMap } from '@gfazioli/mantine-dot-map';
 
-const countries = ['AT', 'NL', 'IL', 'CU', 'SG', 'MT'];
+const countries = ['AT', 'NL', 'CU', 'SG', 'MT', 'MU'];
 
 function Demo() {
   return (
