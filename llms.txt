@@ -1,0 +1,713 @@
+# @gfazioli/mantine-dot-map
+
+> A dotted world map for your data: routes that fly between cities, values by country and places, with no tiles and no API key.
+
+- Version: 1.0.0
+- Install: `npm install @gfazioli/mantine-dot-map`
+- Import: `import { DotMap } from '@gfazioli/mantine-dot-map';`
+- Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-dot-map/styles.css';`
+- Requires: @mantine/core >=9.0.0, @mantine/hooks >=9.0.0, react ^19.x, react-dom ^19.x
+- Documentation: https://gfazioli.github.io/mantine-dot-map/
+- Source: https://github.com/gfazioli/mantine-dot-map
+
+```tsx
+import { DotMap, useDotMap } from '@gfazioli/mantine-dot-map';
+import { Button, Group, Stack } from '@mantine/core';
+import { useState } from 'react';
+
+const milan = { lat: 45.46, lng: 9.19 };
+
+const cities = [
+  { label: 'New York', lat: 40.71, lng: -74.01 },
+  { label: 'São Paulo', lat: -23.55, lng: -46.63 },
+  { label: 'Cape Town', lat: -33.92, lng: 18.42 },
+  { label: 'Dubai', lat: 25.2, lng: 55.27 },
+  { label: 'Singapore', lat: 1.35, lng: 103.82 },
+  { label: 'Tokyo', lat: 35.68, lng: 139.69 },
+];
+
+function Demo() {
+  const map = useDotMap();
+  const [playing, setPlaying] = useState(true);
+
+  const toggle = () => {
+    if (playing) {
+      map.pause();
+    } else {
+      map.play();
+    }
+    setPlaying(!playing);
+  };
+
+  return (
+    <Stack>
+      <DotMap controller={map} ariaLabel="Routes from Milan to six cities">
+        {cities.map((city, index) => (
+          <DotMap.Arc key={city.label} from={milan} to={city} animated delay={index * 260} />
+        ))}
+        <DotMap.Marker {...milan} label="Milan" withLabel pulse />
+        {cities.map((city) => (
+          <DotMap.Marker key={city.label} {...city} withLabel />
+        ))}
+      </DotMap>
+      <Group justify="center">
+        <Button variant="default" size="xs" onClick={toggle}>
+          {playing ? 'Pause' : 'Play'}
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
+```
+
+## Installation
+
+```bash
+npm install @gfazioli/mantine-dot-map
+```
+
+After installation import package styles at the root of your application:
+
+```tsx
+import '@gfazioli/mantine-dot-map/styles.css';
+```
+
+You can import styles within a layer `@layer mantine-dot-map` by importing `@gfazioli/mantine-dot-map/styles.layer.css` file.
+
+```tsx
+import '@gfazioli/mantine-dot-map/styles.layer.css';
+```
+
+## Usage
+
+`DotMap` draws the world in dots, and what you put in it is your data:
+
+- `DotMap.Region` colors a country, by its two-letter ISO code.
+- `DotMap.Marker` marks a place, by its latitude and longitude.
+- `DotMap.Arc` joins two places.
+
+There are no tiles to load and no API key: the map comes with the package, about 12 KB compressed, and it is drawn as SVG on the server too.
+
+Change the props to see what each of them does:
+
+```tsx
+import { DotMap } from '@gfazioli/mantine-dot-map';
+
+// Sample data
+const visitors = [
+  { code: 'US', value: 31200 },
+  { code: 'IN', value: 14800 },
+  { code: 'DE', value: 12100 },
+  { code: 'IT', value: 11400 },
+  { code: 'BR', value: 9300 },
+  { code: 'GB', value: 8800 },
+  { code: 'FR', value: 8100 },
+  { code: 'JP', value: 6900 },
+  { code: 'NL', value: 6600 },
+  { code: 'CA', value: 6200 },
+  { code: 'ES', value: 5400 },
+  { code: 'CN', value: 5100 },
+  { code: 'AT', value: 4700 },
+  { code: 'AU', value: 4300 },
+  { code: 'MX', value: 3100 },
+  { code: 'ZA', value: 1500 },
+];
+
+function Demo() {
+  return (
+    <DotMap domain={[0, 31200]} scale={Math.sqrt}>
+      {visitors.map(({ code, value }) => (
+        <DotMap.Region key={code} code={code} value={value} />
+      ))}
+    </DotMap>
+  );
+}
+```
+
+`density` is the number of dots from one side to the other. A dot reads well with about 3.5px of room, so use around 84 dots on a phone card and 144 from 500px up.
+
+## Values by country
+
+`domain` holds the two ends of the scale, and each `value` takes its place between them. It sets the color and the size of the dots, so the map reads without the color too. When a few countries are far above the others, bend the scale: here it is `Math.sqrt`.
+
+`valueFormatter` writes the numbers of the tooltip and of the legend. The names of the countries come from the browser's own list, in the language of `locale`.
+
+Point at a country or at a row of the table: each lights the other.
+
+```tsx
+import { DotMap, useDotMap } from '@gfazioli/mantine-dot-map';
+import { Grid, Table } from '@mantine/core';
+import { useState } from 'react';
+
+// Sample data
+const visitors = [
+  { code: 'US', value: 31200 },
+  { code: 'IN', value: 14800 },
+  { code: 'DE', value: 12100 },
+  { code: 'IT', value: 11400 },
+  { code: 'BR', value: 9300 },
+  { code: 'GB', value: 8800 },
+  { code: 'FR', value: 8100 },
+  { code: 'JP', value: 6900 },
+  { code: 'NL', value: 6600 },
+  { code: 'CA', value: 6200 },
+  { code: 'ES', value: 5400 },
+  { code: 'CN', value: 5100 },
+  { code: 'AT', value: 4700 },
+  { code: 'AU', value: 4300 },
+  { code: 'MX', value: 3100 },
+  { code: 'ZA', value: 1500 },
+];
+
+const names = new Intl.DisplayNames('en', { type: 'region' });
+
+function Demo() {
+  const map = useDotMap();
+  const [country, setCountry] = useState<string | null>(null);
+
+  return (
+    <Grid align="center">
+      <Grid.Col span={{ base: 12, sm: 8 }}>
+        <DotMap
+          controller={map}
+          ariaLabel="Visitors by country"
+          domain={[0, 31200]}
+          scale={Math.sqrt}
+          valueFormatter={(value) => `${value.toLocaleString('en')} visitors`}
+          withLegend
+        >
+          {visitors.map(({ code, value }) => (
+            <DotMap.Region
+              key={code}
+              code={code}
+              value={value}
+              onMouseEnter={() => setCountry(code)}
+              onMouseLeave={() => setCountry(null)}
+            />
+          ))}
+        </DotMap>
+      </Grid.Col>
+      <Grid.Col span={{ base: 12, sm: 4 }}>
+        <Table verticalSpacing={4} fz="sm">
+          <Table.Tbody>
+            {visitors.slice(0, 10).map(({ code, value }) => (
+              <Table.Tr
+                key={code}
+                bg={code === country ? 'var(--mantine-color-default-hover)' : undefined}
+                onMouseEnter={() => map.highlight(code)}
+                onMouseLeave={() => map.highlight(null)}
+              >
+                <Table.Td>{names.of(code)}</Table.Td>
+                <Table.Td ta="right">{value.toLocaleString('en')}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Grid.Col>
+    </Grid>
+  );
+}
+```
+
+A `Region` with no `value` takes the full color. Use `color` for groups:
+
+```tsx
+import { DotMap } from '@gfazioli/mantine-dot-map';
+import { ColorSwatch, Group, Stack, Text } from '@mantine/core';
+
+const areas = [
+  { name: 'Americas', color: 'indigo', codes: ['US', 'CA', 'MX', 'BR', 'AR', 'CL', 'CO', 'PE'] },
+  { name: 'Europe', color: 'teal', codes: ['IT', 'FR', 'DE', 'ES', 'PT', 'GB', 'PL', 'SE', 'NO'] },
+  { name: 'Asia Pacific', color: 'orange', codes: ['IN', 'JP', 'KR', 'ID', 'AU', 'NZ', 'TH'] },
+];
+
+function Demo() {
+  return (
+    <Stack>
+      <DotMap ariaLabel="Sales areas">
+        {areas.map((area) =>
+          area.codes.map((code) => (
+            <DotMap.Region key={code} code={code} color={area.color} tooltip={area.name} />
+          ))
+        )}
+      </DotMap>
+      <Group justify="center" gap="lg">
+        {areas.map((area) => (
+          <Group key={area.name} gap={6}>
+            <ColorSwatch size={12} color={`var(--mantine-color-${area.color}-filled)`} />
+            <Text size="sm">{area.name}</Text>
+          </Group>
+        ))}
+      </Group>
+    </Stack>
+  );
+}
+```
+
+## Small countries
+
+With 144 dots a dot is 2.5 degrees wide, and no dot falls on Austria, the Netherlands, Israel or Cuba. A country like these takes the nearest dot, so every country of your data is on the map:
+
+```tsx
+import { DotMap } from '@gfazioli/mantine-dot-map';
+
+const countries = ['AT', 'NL', 'IL', 'CU', 'SG', 'MT'];
+
+function Demo() {
+  return (
+    <DotMap ariaLabel="Six small countries">
+      {countries.map((code) => (
+        <DotMap.Region key={code} code={code} />
+      ))}
+    </DotMap>
+  );
+}
+```
+
+At this scale a dot says which country it is, not where exactly it lies. To show a position, use a `Marker`.
+
+## Countries and borders
+
+The land comes from [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain. Countries answer to their ISO 3166-1 alpha-2 code:
+
+- Crimea belongs to Ukraine, as in ISO 3166.
+- Western Sahara answers to `EH`, all of it, up to its border with Morocco.
+- Kosovo has no code in ISO 3166 and answers to `XK`, the one in common use.
+- French Guiana, Guadeloupe, Martinique, Réunion, Mayotte, Svalbard and the Caribbean Netherlands answer to their own code: `GF`, `GP`, `MQ`, `RE`, `YT`, `SJ` and `BQ`.
+- Northern Cyprus and Somaliland have no code. They are drawn as land and belong to no region.
+- Antarctica is not drawn.
+
+## Places
+
+A `Marker` needs a `label`, the name a screen reader says. `withLabel` shows it on the map, `tooltip` adds a line to the tooltip and `pulse` opens two rings around it. With `onClick` the marker is a button:
+
+```tsx
+import { DotMap } from '@gfazioli/mantine-dot-map';
+import { Stack, Text } from '@mantine/core';
+import { useState } from 'react';
+
+// Sample data
+const offices = [
+  { label: 'Milan', lat: 45.46, lng: 9.19, team: 'Headquarters, 42 people' },
+  { label: 'New York', lat: 40.71, lng: -74.01, team: 'Sales, 18 people' },
+  { label: 'Tokyo', lat: 35.68, lng: 139.69, team: 'Studio, 11 people' },
+  { label: 'São Paulo', lat: -23.55, lng: -46.63, team: 'Support, 9 people' },
+  { label: 'Sydney', lat: -33.87, lng: 151.21, team: 'Support, 6 people' },
+];
+
+function Demo() {
+  const [office, setOffice] = useState(offices[0]);
+
+  return (
+    <Stack>
+      <DotMap ariaLabel="Offices">
+        {offices.map(({ team, ...place }) => (
+          <DotMap.Marker
+            key={place.label}
+            {...place}
+            tooltip={team}
+            withLabel
+            pulse={place.label === office.label}
+            aria-pressed={place.label === office.label}
+            onClick={() => setOffice({ team, ...place })}
+          />
+        ))}
+      </DotMap>
+      <Text ta="center" size="sm">
+        {office.label}: {office.team}
+      </Text>
+    </Stack>
+  );
+}
+```
+
+Labels never cover each other or another marker. Each one tries eight sides, and the markers that come first choose first. Where no side is free the label is hidden, and the name is in the tooltip:
+
+```tsx
+import { DotMap } from '@gfazioli/mantine-dot-map';
+import { Box, SegmentedControl, Slider, Stack } from '@mantine/core';
+import { useState } from 'react';
+
+const cities = [
+  { label: 'London', lat: 51.51, lng: -0.13 },
+  { label: 'Paris', lat: 48.86, lng: 2.35 },
+  { label: 'Berlin', lat: 52.52, lng: 13.4 },
+  { label: 'Madrid', lat: 40.42, lng: -3.7 },
+  { label: 'Lisbon', lat: 38.72, lng: -9.14 },
+  { label: 'Dublin', lat: 53.35, lng: -6.26 },
+  { label: 'Rome', lat: 41.9, lng: 12.5 },
+  { label: 'Milan', lat: 45.46, lng: 9.19 },
+  { label: 'Athens', lat: 37.98, lng: 23.73 },
+  { label: 'Warsaw', lat: 52.23, lng: 21.01 },
+  { label: 'Stockholm', lat: 59.33, lng: 18.07 },
+  { label: 'New York', lat: 40.71, lng: -74.01 },
+  { label: 'Lagos', lat: 6.52, lng: 3.38 },
+  { label: 'Mumbai', lat: 19.08, lng: 72.88 },
+  { label: 'Tokyo', lat: 35.68, lng: 139.69 },
+];
+
+function Demo() {
+  const [view, setView] = useState<'world' | 'europe'>('world');
+  const [width, setWidth] = useState(100);
+
+  return (
+    <Stack>
+      <Box w={`${width}%`} maw={view === 'europe' ? 560 : undefined} mx="auto">
+        <DotMap view={view} markerSize={8} ariaLabel="Cities">
+          {cities.map((city) => (
+            <DotMap.Marker key={city.label} {...city} withLabel />
+          ))}
+        </DotMap>
+      </Box>
+      <SegmentedControl
+        value={view}
+        onChange={(value) => setView(value as 'world' | 'europe')}
+        data={[
+          { value: 'world', label: 'World' },
+          { value: 'europe', label: 'Europe' },
+        ]}
+      />
+      <Slider value={width} onChange={setWidth} min={40} max={100} label={(value) => `${value}%`} thumbLabel="Width" />
+    </Stack>
+  );
+}
+```
+
+`children` takes the place of the dot. Here are an `Avatar` and a [Mantine LED](https://gfazioli.github.io/mantine-led/):
+
+```tsx
+import { DotMap } from '@gfazioli/mantine-dot-map';
+import { Led } from '@gfazioli/mantine-led';
+import { Avatar } from '@mantine/core';
+import '@gfazioli/mantine-led/styles.css';
+
+const people = [
+  { label: 'Mara Ellison', lat: 40.71, lng: -74.01, color: 'grape' },
+  { label: 'Tomás Reyes', lat: -23.55, lng: -46.63, color: 'teal' },
+  { label: 'Aiko Mori', lat: 35.68, lng: 139.69, color: 'orange' },
+];
+
+const servers = [
+  { label: 'Frankfurt', lat: 50.11, lng: 8.68, color: 'lime', status: 'Online' },
+  { label: 'Mumbai', lat: 19.08, lng: 72.88, color: 'lime', status: 'Online' },
+  { label: 'Sydney', lat: -33.87, lng: 151.21, color: 'red', status: 'Offline' },
+];
+
+function Demo() {
+  return (
+    <DotMap ariaLabel="People and servers">
+      {people.map(({ color, ...person }) => (
+        <DotMap.Marker key={person.label} {...person}>
+          <Avatar name={person.label} color={color} size="md" variant="filled" />
+        </DotMap.Marker>
+      ))}
+      {servers.map(({ color, status, ...server }) => (
+        <DotMap.Marker key={server.label} {...server} tooltip={status} withLabel>
+          <Led color={color} size="sm" />
+        </DotMap.Marker>
+      ))}
+    </DotMap>
+  );
+}
+```
+
+## Routes
+
+An `Arc` goes from one place to another by the shorter way round the earth. When that crosses the date line, it leaves the map on one side and comes back on the other:
+
+```tsx
+import { DotMap } from '@gfazioli/mantine-dot-map';
+
+const tokyo = { lat: 35.68, lng: 139.69 };
+const cities = [
+  { label: 'San Francisco', lat: 37.77, lng: -122.42 },
+  { label: 'Santiago', lat: -33.45, lng: -70.67 },
+  { label: 'Mumbai', lat: 19.08, lng: 72.88 },
+];
+
+function Demo() {
+  return (
+    <DotMap color="orange" ariaLabel="Routes from Tokyo">
+      {cities.map((city, index) => (
+        <DotMap.Arc key={city.label} from={tokyo} to={city} animated delay={index * 300} />
+      ))}
+      <DotMap.Marker {...tokyo} label="Tokyo" withLabel />
+      {cities.map((city) => (
+        <DotMap.Marker key={city.label} {...city} withLabel />
+      ))}
+    </DotMap>
+  );
+}
+```
+
+An arc grows stronger from its start to its end, so its direction reads when it is still too. With `animated` it draws itself, then a light travels along it and a ring opens where it lands. `delay` sends several one after the other, and `curvature` bends them more or less.
+
+## Continents
+
+`view` takes the name of a continent, or a box of your own:
+
+```tsx
+<DotMap view={{ west: 6, south: 36, east: 19, north: 47.5 }} density={26} />
+```
+
+A dot is never finer than half a degree, so a small box has fewer dots than you ask for.
+
+```tsx
+import { DotMap, type DotMapViewName } from '@gfazioli/mantine-dot-map';
+import { SimpleGrid, Stack, Text } from '@mantine/core';
+
+const continents: { view: DotMapViewName; title: string; code: string }[] = [
+  { view: 'europe', title: 'Europe', code: 'IT' },
+  { view: 'africa', title: 'Africa', code: 'KE' },
+  { view: 'asia', title: 'Asia', code: 'JP' },
+  { view: 'north-america', title: 'North America', code: 'MX' },
+  { view: 'south-america', title: 'South America', code: 'BR' },
+  { view: 'oceania', title: 'Oceania', code: 'NZ' },
+];
+
+function Demo() {
+  return (
+    <SimpleGrid cols={{ base: 1, xs: 2, sm: 3 }} spacing="xl">
+      {continents.map(({ view, title, code }) => (
+        <Stack key={view} justify="space-between" gap="xs">
+          <DotMap view={view} density={64} ariaLabel={title} maw={220} mx="auto">
+            <DotMap.Region code={code} />
+          </DotMap>
+          <Text ta="center" size="sm">
+            {title}
+          </Text>
+        </Stack>
+      ))}
+    </SimpleGrid>
+  );
+}
+```
+
+## Controller
+
+`useDotMap` returns a controller with `play`, `pause`, `replay` and `highlight`, for buttons that live outside the map. `highlight` takes the `code` of a region or the `label` of a marker:
+
+```tsx
+import { DotMap, useDotMap } from '@gfazioli/mantine-dot-map';
+import { Button, Group, Stack } from '@mantine/core';
+
+const rome = { lat: 41.9, lng: 12.5 };
+const nairobi = { lat: -1.29, lng: 36.82 };
+
+function Demo() {
+  const map = useDotMap();
+
+  return (
+    <Stack>
+      <DotMap controller={map}>
+        <DotMap.Region code="BR" value={0.5} />
+        <DotMap.Arc from={rome} to={nairobi} animated />
+        <DotMap.Marker {...rome} label="Rome" pulse />
+        <DotMap.Marker {...nairobi} label="Nairobi" />
+      </DotMap>
+      <Group justify="center" gap="xs">
+        <Button variant="default" onClick={map.play}>
+          Play
+        </Button>
+        <Button variant="default" onClick={map.pause}>
+          Pause
+        </Button>
+        <Button variant="default" onClick={map.replay}>
+          Replay
+        </Button>
+        <Button variant="default" onClick={() => map.highlight('BR')}>
+          Light Brazil
+        </Button>
+        <Button variant="default" onClick={() => map.highlight('Nairobi')}>
+          Light Nairobi
+        </Button>
+        <Button variant="default" onClick={() => map.highlight(null)}>
+          Light nothing
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
+```
+
+An animation that runs for more than five seconds needs a way to stop it ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)): give a map with animated arcs or pulses a button that calls `pause`, as the first demo does.
+
+## Responsive
+
+`dotSize`, `markerSize` and `arcWidth` take an object with a value for each breakpoint. They become media queries: nothing renders again when the window changes.
+
+```tsx
+import { DotMap } from '@gfazioli/mantine-dot-map';
+
+const lisbon = { lat: 38.72, lng: -9.14 };
+const bogota = { lat: 4.71, lng: -74.07 };
+
+function Demo() {
+  return (
+    <DotMap
+      density={96}
+      dotSize={{ base: 0.8, sm: 0.6 }}
+      markerSize={{ base: 8, sm: 14 }}
+      arcWidth={{ base: 1, sm: 2.5 }}
+    >
+      <DotMap.Arc from={lisbon} to={bogota} />
+      <DotMap.Marker {...lisbon} label="Lisbon" withLabel />
+      <DotMap.Marker {...bogota} label="Bogotá" withLabel />
+    </DotMap>
+  );
+}
+```
+
+The map fills the width of its container and keeps its proportions.
+
+## Motion
+
+Arcs and pulses are CSS animations, and nothing runs in JavaScript while they play. They stop when the map leaves the screen. With `prefers-reduced-motion` nothing moves: the arcs are complete, and a still ring marks each landing and each pulse.
+
+## Keyboard and screen readers
+
+- The map is one tab stop. The arrows go through the regions, then the markers, in the order you wrote them. Home and End go to the first and the last.
+- The focus opens the tooltip, and Escape closes it.
+- What `tooltip` says is part of the name when it is a text or a number. With JSX, pass the whole name in `aria-label`.
+- Regions and markers have a full name, such as "Italy, 11,400 visitors". With `onClick` they are buttons.
+- An arc is skipped, unless it has a `label`.
+- A country with one dot is a small target on a small map. When a press on it matters, put a list beside the map, as above.
+
+## Styles API
+
+`DotMap` supports [Styles API](https://mantine.dev/styles/styles-api/), you can add styles to any inner element of the component with `classNames` prop. Follow [Styles API](https://mantine.dev/styles/styles-api/) documentation to learn more.
+
+```tsx
+import { DotMap } from '@gfazioli/mantine-dot-map';
+
+const milan = { lat: 45.46, lng: 9.19 };
+const newYork = { lat: 40.71, lng: -74.01 };
+
+function Demo() {
+  return (
+    <DotMap withLegend>
+      <DotMap.Region code="BR" value={0.8} />
+      <DotMap.Region code="AU" value={0.4} />
+      <DotMap.Arc from={milan} to={newYork} animated />
+      <DotMap.Marker {...milan} label="Milan" withLabel pulse />
+      <DotMap.Marker {...newYork} label="New York" withLabel />
+    </DotMap>
+  );
+}
+```
+
+## Props
+
+### DotMap props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `arcWidth` | `StyleProp<number>` | `1.5` | Width of the arcs in px, whatever the width of the map, `1.5` by default |
+| `ariaLabel` | `string` | `'World map'` | `aria-label` of the root element, `'World map'` by default |
+| `children` | `React.ReactNode` | - | `DotMap.Region`, `DotMap.Arc` and `DotMap.Marker` |
+| `color` | `MantineColor` | - | Key of `theme.colors` or any CSS color for values, markers and arcs, the primary color by default. It is deepened in the light scheme and lightened in the dark one, so that it reads on the page |
+| `controller` | `DotMapController` | - | Controller from `useDotMap` |
+| `density` | `number` | `144` | Dots from one side of the map to the other, `144` by default. A dot is never finer than half a degree, so a small box has fewer |
+| `domain` | `[number, number]` | `[0,1]` | The values at the two ends of the scale, `[0, 1]` by default |
+| `dotShape` | `DotMapDotShape` | `'circle'` | Shape of the dots, `'circle'` by default |
+| `dotSize` | `StyleProp<number>` | `0.62` | Size of a dot as a share of the space it has, from `0.2` to `1`, `0.62` by default |
+| `landColor` | `MantineColor` | - | Key of `theme.colors` or any CSS color for the dots of the land, a gray of the color scheme by default |
+| `locale` | `string` | `'en'` | Language of the names of the countries and of the numbers, `'en'` by default. It is not the browser's, which the server cannot know |
+| `markerSize` | `StyleProp<string \| number>` | `10` | Diameter of the markers, `10` by default |
+| `projection` | `DotMapProjection` | `'equirectangular'` | `'equirectangular'` by default, or `'mercator'`, the shape of the maps of the web |
+| `scale` | `(share: number) => number` | - | Bends the scale: it takes the place of a value in the `domain`, from 0 to 1, and gives it back. `Math.sqrt` when a few values are far above the others |
+| `tooltipProps` | `Partial<TooltipProps>` | - | Props passed down to the `Tooltip` |
+| `valueFormatter` | `(value: number) => string` | - | Writes a value in the tooltip, in the legend and for screen readers, `value.toLocaleString(locale)` by default |
+| `view` | `DotMapView` | `'world'` | What the map shows: the world, a continent, or a box of `west`, `south`, `east` and `north`, `'world'` by default |
+| `withLegend` | `boolean` | `false` | The scale of the values under the map, `false` by default |
+| `withTooltip` | `boolean` | `true` | A tooltip on the regions and the markers, `true` by default |
+
+### DotMapRegion props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `code` | `string` | required | Country, as an ISO 3166-1 alpha-2 code: `'IT'`. Kosovo is `'XK'` |
+| `color` | `MantineColor` | - | Key of `theme.colors` or any CSS color, the map's by default: for groups rather than amounts |
+| `label` | `string` | - | Name of the region, the country's own by default, in the `locale` of the map |
+| `tooltip` | `React.ReactNode` | - | What the tooltip says under the name, the formatted `value` by default. `false` for no tooltip. A screen reader says a text or a number: with JSX, pass `aria-label` too |
+| `value` | `number` | - | Its place in the `domain` of the map sets the color and the size of the dots. Without it the region takes the full color |
+
+### DotMapArc props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `animated` | `boolean` | `false` | The arc draws itself, then a light travels along it and a ring opens where it lands, `false` by default |
+| `color` | `MantineColor` | - | Key of `theme.colors` or any CSS color, the map's by default |
+| `curvature` | `number` | `0.3` | How far the arc bends from the straight line, `0.3` by default. `0` is straight, a negative number bends it down |
+| `delay` | `number` | `0` | Milliseconds before the arc starts, `0` by default: to send several one after the other |
+| `duration` | `number` | - | Milliseconds from one landing to the next, longer for a longer arc by default |
+| `from` | `DotMapPlace` | required | Where the arc leaves from |
+| `label` | `string` | - | What a screen reader says of the arc, which it skips without this |
+| `to` | `DotMapPlace` | required | Where it lands. It goes by the shorter way round the earth, over the edge of the map when that is it |
+
+### DotMapMarker props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `React.ReactNode` | - | Takes the place of the dot: an `Avatar`, a `Led`. Keep it free of links and buttons, and give the marker an `onClick` |
+| `color` | `MantineColor` | - | Key of `theme.colors` or any CSS color, the map's by default |
+| `label` | `string` | required | Name of the place: what a screen reader says and the first line of the tooltip |
+| `lat` | `number` | required | Latitude, from -90 to 90 |
+| `lng` | `number` | required | Longitude, from -180 to 180 |
+| `pulse` | `boolean` | `false` | Two rings open around the marker, one after the other, `false` by default |
+| `size` | `string \| number` | - | Diameter of the marker, the map's `markerSize` by default |
+| `tooltip` | `React.ReactNode` | - | What the tooltip says under the label. `false` for no tooltip. A screen reader says a text or a number: with JSX, pass `aria-label` too |
+| `withLabel` | `boolean` | `false` | Shows the label by the marker, on the side that is free, `false` by default. It is hidden where no side is |
+
+## Styles API reference
+
+### DotMap Styles API reference
+
+**DotMap selectors**
+
+| Selector | Static selector | Description |
+| --- | --- | --- |
+| root | `.mantine-DotMap-root` | Root element |
+| stage | `.mantine-DotMap-stage` | The map itself, which keeps its proportions at any width |
+| land | `.mantine-DotMap-land` | The dots of the land |
+| region | `.mantine-DotMap-region` | DotMap.Region root, a layer as large as the map |
+| regionDots | `.mantine-DotMap-regionDots` | The dots of a region, and those of the legend |
+| arc | `.mantine-DotMap-arc` | DotMap.Arc root, a layer as large as the map |
+| arcLine | `.mantine-DotMap-arcLine` | The line of an arc, whose stroke is a gradient |
+| arcTraveler | `.mantine-DotMap-arcTraveler` | The light that travels along an animated arc, and its tail |
+| arcLanding | `.mantine-DotMap-arcLanding` | The ring that opens where an animated arc lands |
+| marker | `.mantine-DotMap-marker` | DotMap.Marker root, the target of the pointer. It is at least 24px wide |
+| markerDot | `.mantine-DotMap-markerDot` | The dot of a marker, or what `children` puts in its place |
+| pulse | `.mantine-DotMap-pulse` | The two rings of a marker with `pulse` |
+| label | `.mantine-DotMap-label` | Label of a marker. Its place is set by the map, so change neither its `position` nor its `translate` |
+| tooltip | `.mantine-DotMap-tooltip` | The tooltip of the regions and the markers |
+| legend | `.mantine-DotMap-legend` | The scale of the values under the map |
+| legendScale | `.mantine-DotMap-legendScale` | The dots of the legend |
+
+**DotMap CSS variables**
+
+| Selector | Variable | Description |
+| --- | --- | --- |
+| root | `--dot-map-dot-size` | Size of a dot, as a share of the space it has |
+| root | `--dot-map-marker-size` | Diameter of the markers |
+| root | `--dot-map-arc-width` | Width of the arcs in px, a number with no unit |
+| root | `--dot-map-color` | The color the strong one is made from |
+| root | `--dot-map-land` | Color of the land |
+| root | `--dot-map-strong` | Color of the arcs, the markers and the top of the scale |
+
+**DotMap data attributes**
+
+| Selector | Attribute | Condition | Value |
+| --- | --- | --- | --- |
+| root | `data-shape` | - | Value of `dotShape` |
+| stage | `data-started` | The motion has started | - |
+| arc | `data-still` | The map was paused before the arc began to move | - |
+| stage | `data-paused` | The map is paused by its controller, or off the screen | - |
+| region, marker | `data-active` | The pointer or the keyboard is on it, or the controller lights it | - |
+| region | `data-few` | It has one or two dots | - |
+| region, arc, marker | `data-color` | `color` prop is set on it | - |
+| arc | `data-animated` | `animated` prop is set | - |
+| arcTraveler | `data-part` | - | `head` \| `tail` |
+| marker | `data-pulse` | `pulse` prop is set | - |
+| marker | `data-custom` | It has `children` | - |
+| label | `data-side` | - | The side the label is on. Without it the label is hidden |
