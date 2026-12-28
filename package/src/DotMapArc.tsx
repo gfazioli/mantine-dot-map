@@ -98,8 +98,9 @@ export const DotMapArc = factory<DotMapArcFactory>((_props) => {
         element: element.current,
         points: arcPoints(arc),
         moving: Boolean(animated) && arc.shifts.length > 0,
+        delay,
       }),
-    [engine, id, arc, animated]
+    [engine, id, arc, animated, delay]
   );
   useIsomorphicEffect(() => () => engine.remove(id), [engine, id]);
 
@@ -142,7 +143,8 @@ export const DotMapArc = factory<DotMapArcFactory>((_props) => {
         </linearGradient>
       </defs>
       {arc.shifts.map((shift) => (
-        <g key={shift} transform={shift ? `translate(${shift} 0)` : undefined}>
+        // Not the shift itself, which is in cells: another density would start this half again.
+        <g key={Math.sign(shift)} transform={shift ? `translate(${shift} 0)` : undefined}>
           <path
             {...getStyles('arcLine', part)}
             pathLength={1}

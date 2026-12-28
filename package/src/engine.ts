@@ -38,7 +38,9 @@ interface Arc {
   element: Element | null;
   points: Cell[];
   moving: boolean;
-  /** When it began to draw itself */
+  /** Milliseconds it waits before it draws itself */
+  delay: number;
+  /** When that wait began */
   since?: number;
 }
 
@@ -295,7 +297,7 @@ export class DotMapEngine {
     this.arcs.forEach((arc) => {
       if (runs && arc.moving) {
         arc.since ??= now;
-      } else if (this.paused && now - (arc.since ?? now) < AT_ONCE) {
+      } else if (this.paused && now - (arc.since ?? now) < arc.delay + AT_ONCE) {
         arc.since = undefined;
       }
       // Paused before it ever moved: it is there, complete.
