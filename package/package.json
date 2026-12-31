@@ -1,6 +1,6 @@
 {
   "name": "@gfazioli/mantine-dot-map",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A dotted world map for your data: routes that fly between cities, values by country and places, with no tiles and no API key.",
   "homepage": "https://gfazioli.github.io/mantine-dot-map/",
   "packageManager": "yarn@4.0.1",
