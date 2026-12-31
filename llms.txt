@@ -2,7 +2,7 @@
 
 > A dotted world map for your data: routes that fly between cities, values by country and places, with no tiles and no API key.
 
-- Version: 1.0.0
+- Version: 1.0.1
 - Install: `npm install @gfazioli/mantine-dot-map`
 - Import: `import { DotMap } from '@gfazioli/mantine-dot-map';`
 - Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-dot-map/styles.css';`
